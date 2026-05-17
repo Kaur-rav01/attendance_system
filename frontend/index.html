@@ -1,0 +1,2926 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Attendance System</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #4f46e5;
+    --primary-dark: #3730a3;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border: #334155;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 20px;
+  }
+  .login-card {
+    background: var(--surface); border-radius: 16px; padding: 40px;
+    width: 100%; max-width: 400px; border: 1px solid var(--border);
+  }
+  .login-card h1 { font-size: 24px; margin-bottom: 8px; }
+  .login-card p { color: var(--text-muted); margin-bottom: 32px; font-size: 14px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text-muted); }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 14px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    font-size: 14px; outline: none; transition: border-color .2s;
+  }
+  .form-group input:focus { border-color: var(--primary); }
+
+  .btn {
+    padding: 10px 20px; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 14px; font-weight: 600; transition: all .2s;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-full { width: 100%; }
+
+  #app { display: none; }
+  .header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .header h2 { font-size: 18px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .user-badge { background: var(--surface2); border-radius: 20px; padding: 4px 12px; font-size: 13px; color: var(--text-muted); }
+  .nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 4px; }
+  .nav-btn {
+    padding: 12px 16px; background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; transition: all .2s;
+  }
+  .nav-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .nav-btn:hover { color: var(--text); }
+  .content { padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  /* CAMERA — key fix: position relative container, canvas absolutely on top of video */
+  .camera-container { display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+  .camera-box {
+    background: #000; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--border); position: relative;
+  }
+  #video {
+    width: 100%; display: block; background: #000;
+  }
+  #overlay-canvas {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  #capture-canvas { display: none; }
+
+  .camera-controls {
+    padding: 16px; display: flex; gap: 10px; background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .status-bar { padding: 10px 16px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-green { background: var(--success); animation: pulse 1.5s infinite; }
+  .dot-red { background: var(--danger); }
+  .dot-yellow { background: var(--warning); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .log-panel { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+  .log-header { padding: 16px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 15px; }
+  .log-list { max-height: 500px; overflow-y: auto; }
+  .log-item { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .log-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--primary);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;
+  }
+  .log-info { flex: 1; }
+  .log-name { font-size: 14px; font-weight: 500; }
+  .log-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge-success { background: rgba(16,185,129,.15); color: var(--success); }
+  .badge-warning { background: rgba(245,158,11,.15); color: var(--warning); }
+  .badge-info { background: rgba(79,70,229,.15); color: #818cf8; }
+
+  .students-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .student-card { background: var(--surface); border-radius: 12px; padding: 20px; border: 1px solid var(--border); transition: border-color .2s; }
+  .student-card:hover { border-color: var(--primary); }
+  .student-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .avatar-lg { width: 44px; height: 44px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
+  .student-name { font-weight: 600; font-size: 15px; }
+  .student-code { font-size: 12px; color: var(--text-muted); }
+  .student-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 16px; padding: 32px; width: 100%; max-width: 500px; border: 1px solid var(--border); }
+  .modal h3 { margin-bottom: 20px; font-size: 18px; }
+  .drop-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 32px; text-align: center; cursor: pointer; transition: border-color .2s; margin-bottom: 16px; }
+  .drop-zone:hover, .drop-zone.drag { border-color: var(--primary); background: rgba(79,70,229,.05); }
+  .drop-zone p { color: var(--text-muted); font-size: 14px; margin-top: 8px; }
+  .preview-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
+  .preview-img { aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--surface2); }
+  .preview-img img { width: 100%; height: 100%; object-fit: cover; }
+
+  .table-wrap { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { padding: 12px 16px; text-align: left; color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+  .stat-value { font-size: 32px; font-weight: 700; }
+  .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; }
+  .alert-success { background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.3); color: var(--success); }
+  .alert-error { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: var(--danger); }
+  .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 20px; border-radius: 10px; font-size: 14px; font-weight: 500; z-index: 999; animation: slideUp .3s ease; max-width: 320px; }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .empty-state { text-align: center; padding: 48px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  input[type="file"] { display: none; }
+  .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
+  .class-select { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+
+  #debug-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a;
+    border-top: 1px solid var(--border); padding: 5px 16px;
+    font-size: 11px; color: var(--text-muted); font-family: monospace; z-index: 50;
+  }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <h1>🎓 AI Attendance</h1>
+    <p>Sign in to manage attendance with face recognition</p>
+    <div id="login-error" class="alert alert-error" style="display:none"></div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="login-email" value="admin@college.com" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-password" value="admin123" />
+    </div>
+    <button class="btn btn-primary btn-full" onclick="login()">Sign In</button>
+  </div>
+</div>
+
+<div id="app">
+  <div class="header">
+    <h2>🎓 AI Attendance System</h2>
+    <div class="header-right">
+      <div class="user-badge" id="user-badge">—</div>
+      <button class="btn btn-ghost" onclick="logout()">Logout</button>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showTab('tab-camera', this)">📷 Live Attendance</button>
+    <button class="nav-btn" onclick="showTab('tab-students', this); loadStudents()">👥 Students</button>
+    <button class="nav-btn" onclick="showTab('tab-today', this); loadToday()">📋 Today's Log</button>
+    <button class="nav-btn" onclick="showTab('tab-report', this)">📊 Reports</button>
+  </div>
+
+  <div class="content">
+
+    <div class="tab active" id="tab-camera">
+      <div class="page-title">Live Face Attendance</div>
+      <div class="page-sub">Position your face in the camera. Attendance is marked automatically.</div>
+
+      <div class="class-select">
+        <label style="color:var(--text-muted);font-size:13px">Class (optional):</label>
+        <select id="class-select" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;font-size:13px">
+          <option value="">— No class —</option>
+        </select>
+      </div>
+
+      <div class="camera-container">
+        <div>
+          <div class="camera-box" id="camera-box">
+            <video id="video" autoplay muted playsinline></video>
+            <canvas id="overlay-canvas"></canvas>
+            <canvas id="capture-canvas"></canvas>
+          </div>
+          <div class="camera-controls">
+            <button class="btn btn-primary" id="btn-start" onclick="startCamera()">▶ Start Camera</button>
+            <button class="btn btn-danger" id="btn-stop" onclick="stopCamera()" style="display:none">⏹ Stop</button>
+          </div>
+          <div class="status-bar">
+            <span class="dot dot-red" id="status-dot"></span>
+            <span id="status-text">Camera not started</span>
+          </div>
+        </div>
+
+        <div class="log-panel">
+          <div class="log-header">
+            Today's Attendance
+            <span id="log-count" style="color:var(--text-muted);font-size:13px;margin-left:8px">0</span>
+          </div>
+          <div class="log-list" id="live-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-students">
+      <div class="section-header">
+        <div>
+          <div class="page-title">Students</div>
+          <div class="page-sub">Manage students and enroll face photos</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddStudent()">+ Add Student</button>
+      </div>
+      <div class="students-grid" id="students-grid">
+        <div class="empty-state"><div class="icon">👥</div>Loading students...</div>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-today">
+      <div class="section-header">
+        <div>
+          <div class="page-title">Today's Attendance</div>
+          <div class="page-sub" id="today-date">—</div>
+        </div>
+        <button class="btn btn-ghost" onclick="loadToday()">↻ Refresh</button>
+      </div>
+      <div class="stats-grid" id="today-stats"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Code</th><th>Time</th><th>Confidence</th><th>Method</th><th>Status</th></tr></thead>
+          <tbody id="today-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-report">
+      <div class="page-title">Attendance Report</div>
+      <div class="page-sub">Summary report by date range</div>
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <div class="form-group" style="margin:0"><label>From</label><input type="date" id="report-from" /></div>
+        <div class="form-group" style="margin:0"><label>To</label><input type="date" id="report-to" /></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn btn-primary" onclick="loadReport()">Generate Report</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Code</th><th>Days Present</th><th>First Seen</th><th>Last Seen</th></tr></thead>
+          <tbody id="report-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <h3>Add New Student</h3>
+    <div class="form-group"><label>Full Name *</label><input type="text" id="add-name" placeholder="John Doe" /></div>
+    <div class="form-group"><label>Student Code *</label><input type="text" id="add-code" placeholder="STU001" /></div>
+    <div class="form-group"><label>Email</label><input type="email" id="add-email" placeholder="student@email.com" /></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-primary" onclick="addStudent()">Create Student</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-add')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-enroll">
+  <div class="modal">
+    <h3>Enroll Face Photos</h3>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px">Upload 3–10 clear face photos. Different angles and lighting improve accuracy.</p>
+    <div id="enroll-error" class="alert alert-error" style="display:none"></div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="handleDrop(event)">
+      <div style="font-size:32px">📸</div>
+      <p>Click to upload or drag & drop face photos</p>
+      <p style="font-size:12px;margin-top:4px">JPG, PNG — Min 3, Max 10 photos</p>
+    </div>
+    <input type="file" id="file-input" multiple accept="image/*" onchange="handleFiles(this.files)" />
+    <div class="preview-grid" id="preview-grid"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" id="btn-enroll" onclick="submitEnroll()">Enroll Student</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-enroll')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="debug-bar">Ready</div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('att_token') || '';
+let institutionId = localStorage.getItem('att_iid') || '';
+let ws = null;
+let videoStream = null;
+let captureInterval = null;
+let reconnectAttempts = 0;
+let stopRequested = false;
+const MAX_RECONNECTS = 10;
+let enrollStudentId = null;
+let enrollFiles = [];
+let liveLogMap = {};
+
+// ── AUTH ──────────────────────────────────────────────────────────────────
+async function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  try {
+    const fd = new FormData();
+    fd.append('username', email);
+    fd.append('password', password);
+    const res = await fetch('/api/v1/auth/token', { method: 'POST', body: fd });
+    if (!res.ok) { const e = await res.json().catch(()=>{}); throw new Error(e?.detail || 'Invalid credentials'); }
+    const data = await res.json();
+    token = data.access_token;
+    localStorage.setItem('att_token', token);
+    localStorage.setItem('att_email', email);
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    institutionId = payload.institution_id;
+    localStorage.setItem('att_iid', institutionId);
+    document.getElementById('user-badge').textContent = email;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadClasses(); loadToday();
+  } catch(e) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+}
+
+function logout() {
+  token = ''; institutionId = '';
+  localStorage.clear();
+  stopCamera();
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+if (token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.exp * 1000 > Date.now()) {
+      institutionId = payload.institution_id || localStorage.getItem('att_iid');
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      document.getElementById('user-badge').textContent = localStorage.getItem('att_email') || 'User';
+      loadClasses(); loadToday();
+    } else { token = ''; localStorage.removeItem('att_token'); }
+  } catch(e) { token = ''; }
+}
+
+function api(path, opts = {}) {
+  return fetch(path, { ...opts, headers: { 'Authorization': `Bearer ${token}`, ...(opts.headers||{}) } });
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+function showTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── CAMERA ────────────────────────────────────────────────────────────────
+async function startCamera() {
+  stopRequested = false;
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    const video = document.getElementById('video');
+    video.srcObject = videoStream;
+
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = reject;
+    });
+    await video.play();
+
+    // Size overlay canvas to match video
+    const overlay = document.getElementById('overlay-canvas');
+    overlay.width = video.videoWidth || 640;
+    overlay.height = video.videoHeight || 480;
+
+    debug(`Camera started: ${video.videoWidth}x${video.videoHeight}`);
+
+    document.getElementById('btn-start').style.display = 'none';
+    document.getElementById('btn-stop').style.display = 'inline-flex';
+    setStatus('yellow', 'Connecting to server...');
+
+    reconnectAttempts = 0;
+    connectWS();
+  } catch(e) {
+    setStatus('red', 'Camera error: ' + e.message);
+    debug('Camera error: ' + e.message);
+  }
+}
+
+function stopCamera() {
+  stopRequested = true;
+  if (captureInterval) { clearInterval(captureInterval); captureInterval = null; }
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+  // Clear overlay
+  const overlay = document.getElementById('overlay-canvas');
+  overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+  document.getElementById('btn-start').style.display = 'inline-flex';
+  document.getElementById('btn-stop').style.display = 'none';
+  setStatus('red', 'Camera stopped');
+  debug('Camera stopped');
+}
+
+function connectWS() {
+  if (stopRequested || !videoStream) return;
+
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const url = `${proto}://${location.host}/api/v1/attendance/ws/${institutionId}`;
+  debug(`WS connecting → ${url}`);
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    reconnectAttempts = 0;
+    setStatus('green', 'Live — scanning for faces...');
+    debug('WS open ✓ — sending frames every 800ms');
+    if (captureInterval) clearInterval(captureInterval);
+    captureInterval = setInterval(captureAndSend, 800);
+  };
+
+  ws.onmessage = (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      if (data.error) {
+        debug('Server error: ' + data.error);
+        setStatus('yellow', 'Error: ' + data.error);
+        return;
+      }
+      handleRecognition(data);
+    } catch(err) { debug('Parse error: ' + err.message); }
+  };
+
+  ws.onclose = (ev) => {
+    if (captureInterval) { clearInterval(captureInterval); captureInterval = null; }
+    debug(`WS closed — code:${ev.code} reason:"${ev.reason||'none'}"`);
+    if (stopRequested || !videoStream) return;
+    reconnectAttempts++;
+    if (reconnectAttempts > MAX_RECONNECTS) {
+      setStatus('red', 'Connection failed. Reload the page.');
+      return;
+    }
+    const delay = Math.min(1000 * reconnectAttempts, 6000);
+    setStatus('yellow', `Reconnecting in ${delay/1000}s…`);
+    setTimeout(() => { if (!stopRequested && videoStream) connectWS(); }, delay);
+  };
+
+  ws.onerror = () => {
+    debug('WS onerror — check console');
+    setStatus('red', 'WebSocket error');
+  };
+}
+
+function captureAndSend() {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  const video = document.getElementById('video');
+  if (!video.videoWidth || video.readyState < 2) return;
+
+  const canvas = document.getElementById('capture-canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const b64 = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  const classId = document.getElementById('class-select').value || null;
+  ws.send(JSON.stringify({ frame: b64, class_id: classId }));
+}
+
+function handleRecognition(data) {
+  const overlay = document.getElementById('overlay-canvas');
+  const video = document.getElementById('video');
+  const ctx = overlay.getContext('2d');
+
+  // Keep overlay sized to video
+  if (overlay.width !== video.videoWidth && video.videoWidth) {
+    overlay.width = video.videoWidth;
+    overlay.height = video.videoHeight;
+  }
+
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+  if (data.bbox) {
+    const [x, y, w, h] = data.bbox;
+    const scaleX = overlay.width / 640;
+    const scaleY = overlay.height / 480;
+
+    ctx.strokeStyle = data.recognized ? '#10b981' : '#ef4444';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x * scaleX, y * scaleY, w * scaleX, h * scaleY);
+
+    if (data.recognized) {
+      ctx.fillStyle = 'rgba(16,185,129,0.85)';
+      ctx.fillRect(x * scaleX, (y + h) * scaleY, w * scaleX, 26);
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`${data.name} (${data.confidence}%)`, (x + 4) * scaleX, (y + h + 17) * scaleY);
+    }
+  }
+
+  if (data.recognized && data.attendance_marked) {
+    setStatus('green', `✓ Marked: ${data.name}`);
+    addToLiveLog(data);
+    showToast(`✓ ${data.name} — Attendance marked!`, 'success');
+  } else if (data.recognized && data.already_marked) {
+    setStatus('green', `Already marked: ${data.name}`);
+  }
+  // else: no face / no match — keep green "scanning" status
+}
+
+function addToLiveLog(data) {
+  if (liveLogMap[data.student_id]) return;
+  liveLogMap[data.student_id] = true;
+  const log = document.getElementById('live-log');
+  const initials = data.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2);
+  const item = document.createElement('div');
+  item.className = 'log-item';
+  item.innerHTML = `
+    <div class="log-avatar">${initials}</div>
+    <div class="log-info">
+      <div class="log-name">${data.name}</div>
+      <div class="log-meta">${new Date().toLocaleTimeString()} · ${data.method} · ${data.confidence}%</div>
+    </div>
+    <span class="badge badge-success">Present</span>`;
+  log.insertBefore(item, log.firstChild);
+  const c = document.getElementById('log-count');
+  c.textContent = parseInt(c.textContent || 0) + 1;
+}
+
+function setStatus(color, text) {
+  document.getElementById('status-dot').className = `dot dot-${color}`;
+  document.getElementById('status-text').textContent = text;
+}
+
+function debug(msg) {
+  const bar = document.getElementById('debug-bar');
+  bar.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  console.log('[ATT]', msg);
+}
+
+// ── STUDENTS ──────────────────────────────────────────────────────────────
+async function loadStudents() {
+  const grid = document.getElementById('students-grid');
+  grid.innerHTML = '<div class="empty-state"><div class="icon">⏳</div>Loading...</div>';
+  try {
+    const students = await api('/api/v1/students/').then(r => r.json());
+    if (!students.length) {
+      grid.innerHTML = '<div class="empty-state"><div class="icon">👥</div><p>No students yet.</p></div>';
+      return;
+    }
+    grid.innerHTML = students.map(s => `
+      <div class="student-card">
+        <div class="student-card-header">
+          <div class="avatar-lg">${s.full_name.slice(0,2).toUpperCase()}</div>
+          <div><div class="student-name">${s.full_name}</div><div class="student-code">${s.student_code}</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted)">${s.email || 'No email'}</div>
+        <div class="student-tags">
+          <span class="badge ${s.consent_given?'badge-success':'badge-warning'}">${s.consent_given?'✓ Consent':'✗ No Consent'}</span>
+          <span class="badge ${s.is_enrolled?'badge-success':'badge-info'}">${s.is_enrolled?'✓ Enrolled':'Not Enrolled'}</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          ${!s.consent_given ? `<button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="giveConsent('${s.id}')">Give Consent</button>` : ''}
+          ${s.consent_given ? `<button class="btn btn-primary" style="font-size:12px;padding:6px 12px" onclick="openEnroll('${s.id}','${s.full_name}')">📸 Enroll</button>` : ''}
+          <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px;color:var(--danger)" onclick="deleteStudent('${s.id}','${s.full_name}')">Delete</button>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    grid.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+function openAddStudent() {
+  ['add-name','add-code','add-email'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('modal-add').classList.add('open');
+}
+
+async function addStudent() {
+  const name = document.getElementById('add-name').value.trim();
+  const code = document.getElementById('add-code').value.trim();
+  const email = document.getElementById('add-email').value.trim();
+  if (!name || !code) return showToast('Name and code required', 'error');
+  const res = await api('/api/v1/students/', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ full_name: name, student_code: code, email: email || null })
+  });
+  if (res.ok) { closeModal('modal-add'); showToast('Student added!', 'success'); loadStudents(); }
+  else showToast('Failed to add student', 'error');
+}
+
+async function giveConsent(id) {
+  await api('/api/v1/students/consent', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ student_id: id, consent_given: true })
+  });
+  loadStudents(); showToast('Consent recorded', 'success');
+}
+
+async function deleteStudent(id, name) {
+  if (!confirm(`Delete ${name}?`)) return;
+  await api(`/api/v1/students/${id}`, { method: 'DELETE' });
+  loadStudents(); showToast('Deleted', 'success');
+}
+
+// ── ENROLLMENT ────────────────────────────────────────────────────────────
+function openEnroll(id, name) {
+  enrollStudentId = id; enrollFiles = [];
+  document.getElementById('preview-grid').innerHTML = '';
+  document.getElementById('enroll-error').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  document.getElementById('modal-enroll').querySelector('h3').textContent = `Enroll: ${name}`;
+  document.getElementById('modal-enroll').classList.add('open');
+}
+
+function handleFiles(files) {
+  for (const f of files) { if (enrollFiles.length >= 10) break; enrollFiles.push(f); }
+  renderPreviews();
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+}
+
+function renderPreviews() {
+  document.getElementById('preview-grid').innerHTML = enrollFiles.map(f =>
+    `<div class="preview-img"><img src="${URL.createObjectURL(f)}" /></div>`).join('');
+}
+
+async function submitEnroll() {
+  if (enrollFiles.length < 3) {
+    const el = document.getElementById('enroll-error');
+    el.textContent = 'Upload at least 3 photos'; el.style.display = 'block'; return;
+  }
+  const btn = document.getElementById('btn-enroll');
+  btn.disabled = true; btn.textContent = 'Enrolling...';
+  const fd = new FormData();
+  enrollFiles.forEach(f => fd.append('images', f));
+  try {
+    const res = await api(`/api/v1/students/${enrollStudentId}/enroll`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (res.ok) {
+      closeModal('modal-enroll');
+      showToast(`✓ Enrolled with ${data.enrolled_count} faces`, 'success');
+      loadStudents();
+    } else {
+      const el = document.getElementById('enroll-error');
+      el.textContent = data.detail || 'Enrollment failed'; el.style.display = 'block';
+    }
+  } catch(e) {
+    const el = document.getElementById('enroll-error');
+    el.textContent = e.message; el.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Enroll Student';
+  }
+}
+
+// ── TODAY ─────────────────────────────────────────────────────────────────
+async function loadToday() {
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  try {
+    const logs = await api('/api/v1/attendance/today').then(r => r.json());
+    document.getElementById('today-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-value">${logs.length}</div><div class="stat-label">Present Today</div></div>
+      <div class="stat-card"><div class="stat-value">${logs.filter(l=>l.method==='hybrid'||l.method==='cnn_only'||l.method==='lbph_only').length}</div><div class="stat-label">Auto Detected</div></div>
+      <div class="stat-card"><div class="stat-value">${logs.filter(l=>l.method==='manual').length}</div><div class="stat-label">Manual</div></div>`;
+    const tbody = document.getElementById('today-table');
+    tbody.innerHTML = logs.length ? logs.map(l => `
+      <tr>
+        <td>${l.student_name}</td>
+        <td style="color:var(--text-muted)">${l.student_code}</td>
+        <td>${new Date(l.marked_at).toLocaleTimeString()}</td>
+        <td>${l.confidence ? l.confidence+'%' : '—'}</td>
+        <td><span class="badge badge-info">${l.method}</span></td>
+        <td><span class="badge badge-success">${l.status}</span></td>
+      </tr>`).join('') :
+      '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:32px">No attendance today</td></tr>';
+  } catch(e) { console.error(e); }
+}
+
+// ── REPORT ────────────────────────────────────────────────────────────────
+async function loadReport() {
+  const from = document.getElementById('report-from').value;
+  const to = document.getElementById('report-to').value;
+  const params = [];
+  if (from) params.push(`from_date=${from}`);
+  if (to) params.push(`to_date=${to}`);
+  const url = '/api/v1/attendance/report' + (params.length ? '?' + params.join('&') : '');
+  const rows = await api(url).then(r => r.json());
+  document.getElementById('report-table').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.student_name}</td>
+      <td style="color:var(--text-muted)">${r.student_code}</td>
+      <td><strong>${r.days_present}</strong></td>
+      <td style="color:var(--text-muted)">${r.first_seen ? new Date(r.first_seen).toLocaleDateString() : '—'}</td>
+      <td style="color:var(--text-muted)">${r.last_seen ? new Date(r.last_seen).toLocaleDateString() : '—'}</td>
+    </tr>`).join('') :
+    '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:32px">No records</td></tr>';
+}
+
+// ── CLASSES ───────────────────────────────────────────────────────────────
+async function loadClasses() {
+  try {
+    const res = await api('/api/v1/classes/');
+    if (!res.ok) return;
+    const classes = await res.json();
+    const sel = document.getElementById('class-select');
+    while (sel.options.length > 1) sel.remove(1);
+    classes.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.name} (${c.code})`; sel.appendChild(o); });
+  } catch(e) {}
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg, type='success') {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.style.cssText = `background:${type==='success'?'var(--success)':'var(--danger)'};color:white`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+const today2 = new Date().toISOString().split('T')[0];
+const monthAgo = new Date(Date.now()-30*24*60*60*1000).toISOString().split('T')[0];
+document.getElementById('report-from').value = monthAgo;
+document.getElementById('report-to').value = today2;
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Attendance System</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --primary: #4f46e5;
+    --primary-dark: #3730a3;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border: #334155;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; min-height: 100vh; }
+
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 20px;
+  }
+  .login-card {
+    background: var(--surface); border-radius: 16px; padding: 40px;
+    width: 100%; max-width: 400px; border: 1px solid var(--border);
+  }
+  .login-card h1 { font-size: 24px; margin-bottom: 8px; }
+  .login-card p { color: var(--text-muted); margin-bottom: 32px; font-size: 14px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--text-muted); }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 14px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    font-size: 14px; outline: none; transition: border-color .2s;
+  }
+  .form-group input:focus { border-color: var(--primary); }
+
+  .btn {
+    padding: 10px 20px; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 14px; font-weight: 600; transition: all .2s;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-full { width: 100%; }
+
+  #app { display: none; }
+  .header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .header h2 { font-size: 18px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .user-badge { background: var(--surface2); border-radius: 20px; padding: 4px 12px; font-size: 13px; color: var(--text-muted); }
+  .nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 4px; }
+  .nav-btn {
+    padding: 12px 16px; background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; transition: all .2s;
+  }
+  .nav-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .nav-btn:hover { color: var(--text); }
+  .content { padding: 24px; max-width: 1200px; margin: 0 auto; }
+
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  /* CAMERA — key fix: position relative container, canvas absolutely on top of video */
+  .camera-container { display: grid; grid-template-columns: 1fr 380px; gap: 24px; }
+  .camera-box {
+    background: #000; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--border); position: relative;
+  }
+  #video {
+    width: 100%; display: block; background: #000;
+  }
+  #overlay-canvas {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  #capture-canvas { display: none; }
+
+  .camera-controls {
+    padding: 16px; display: flex; gap: 10px; background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .status-bar { padding: 10px 16px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-green { background: var(--success); animation: pulse 1.5s infinite; }
+  .dot-red { background: var(--danger); }
+  .dot-yellow { background: var(--warning); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .log-panel { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+  .log-header { padding: 16px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 15px; }
+  .log-list { max-height: 500px; overflow-y: auto; }
+  .log-item { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .log-avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--primary);
+    display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0;
+  }
+  .log-info { flex: 1; }
+  .log-name { font-size: 14px; font-weight: 500; }
+  .log-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .badge { padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge-success { background: rgba(16,185,129,.15); color: var(--success); }
+  .badge-warning { background: rgba(245,158,11,.15); color: var(--warning); }
+  .badge-info { background: rgba(79,70,229,.15); color: #818cf8; }
+
+  .students-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .student-card { background: var(--surface); border-radius: 12px; padding: 20px; border: 1px solid var(--border); transition: border-color .2s; }
+  .student-card:hover { border-color: var(--primary); }
+  .student-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .avatar-lg { width: 44px; height: 44px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
+  .student-name { font-weight: 600; font-size: 15px; }
+  .student-code { font-size: 12px; color: var(--text-muted); }
+  .student-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 100; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 16px; padding: 32px; width: 100%; max-width: 500px; border: 1px solid var(--border); }
+  .modal h3 { margin-bottom: 20px; font-size: 18px; }
+  .drop-zone { border: 2px dashed var(--border); border-radius: 10px; padding: 32px; text-align: center; cursor: pointer; transition: border-color .2s; margin-bottom: 16px; }
+  .drop-zone:hover, .drop-zone.drag { border-color: var(--primary); background: rgba(79,70,229,.05); }
+  .drop-zone p { color: var(--text-muted); font-size: 14px; margin-top: 8px; }
+  .preview-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px; }
+  .preview-img { aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--surface2); }
+  .preview-img img { width: 100%; height: 100%; object-fit: cover; }
+
+  .table-wrap { background: var(--surface); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { padding: 12px 16px; text-align: left; color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+  .stat-value { font-size: 32px; font-weight: 700; }
+  .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; }
+  .alert-success { background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.3); color: var(--success); }
+  .alert-error { background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.3); color: var(--danger); }
+  .toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 20px; border-radius: 10px; font-size: 14px; font-weight: 500; z-index: 999; animation: slideUp .3s ease; max-width: 320px; }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  .empty-state { text-align: center; padding: 48px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  input[type="file"] { display: none; }
+  .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
+  .class-select { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+
+  #debug-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a;
+    border-top: 1px solid var(--border); padding: 5px 16px;
+    font-size: 11px; color: var(--text-muted); font-family: monospace; z-index: 50;
+  }
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <h1>🎓 AI Attendance</h1>
+    <p>Sign in to manage attendance with face recognition</p>
+    <div id="login-error" class="alert alert-error" style="display:none"></div>
+    <div class="form-group">
+      <label>Email</label>
+      <input type="email" id="login-email" value="admin@college.com" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-password" value="admin123" />
+    </div>
+    <button class="btn btn-primary btn-full" onclick="login()">Sign In</button>
+  </div>
+</div>
+
+<div id="app">
+  <div class="header">
+    <h2>🎓 AI Attendance System</h2>
+    <div class="header-right">
+      <div class="user-badge" id="user-badge">—</div>
+      <button class="btn btn-ghost" onclick="logout()">Logout</button>
+    </div>
+  </div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="showTab('tab-camera', this)">📷 Live Attendance</button>
+    <button class="nav-btn" onclick="showTab('tab-students', this); loadStudents()">👥 Students</button>
+    <button class="nav-btn" onclick="showTab('tab-today', this); loadToday()">📋 Today's Log</button>
+    <button class="nav-btn" onclick="showTab('tab-report', this)">📊 Reports</button>
+  </div>
+
+  <div class="content">
+
+    <div class="tab active" id="tab-camera">
+      <div class="page-title">Live Face Attendance</div>
+      <div class="page-sub">Position your face in the camera. Attendance is marked automatically.</div>
+
+      <div class="class-select">
+        <label style="color:var(--text-muted);font-size:13px">Class (optional):</label>
+        <select id="class-select" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:6px;font-size:13px">
+          <option value="">— No class —</option>
+        </select>
+      </div>
+
+      <div class="camera-container">
+        <div>
+          <div class="camera-box" id="camera-box">
+            <video id="video" autoplay muted playsinline></video>
+            <canvas id="overlay-canvas"></canvas>
+            <canvas id="capture-canvas"></canvas>
+          </div>
+          <div class="camera-controls">
+            <button class="btn btn-primary" id="btn-start" onclick="startCamera()">▶ Start Camera</button>
+            <button class="btn btn-danger" id="btn-stop" onclick="stopCamera()" style="display:none">⏹ Stop</button>
+          </div>
+          <div class="status-bar">
+            <span class="dot dot-red" id="status-dot"></span>
+            <span id="status-text">Camera not started</span>
+          </div>
+        </div>
+
+        <div class="log-panel">
+          <div class="log-header">
+            Today's Attendance
+            <span id="log-count" style="color:var(--text-muted);font-size:13px;margin-left:8px">0</span>
+          </div>
+          <div class="log-list" id="live-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-students">
+      <div class="section-header">
+        <div>
+          <div class="page-title">Students</div>
+          <div class="page-sub">Manage students and enroll face photos</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddStudent()">+ Add Student</button>
+      </div>
+      <div class="students-grid" id="students-grid">
+        <div class="empty-state"><div class="icon">👥</div>Loading students...</div>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-today">
+      <div class="section-header">
+        <div>
+          <div class="page-title">Today's Attendance</div>
+          <div class="page-sub" id="today-date">—</div>
+        </div>
+        <button class="btn btn-ghost" onclick="loadToday()">↻ Refresh</button>
+      </div>
+      <div class="stats-grid" id="today-stats"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Code</th><th>Time</th><th>Confidence</th><th>Method</th><th>Status</th></tr></thead>
+          <tbody id="today-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab" id="tab-report">
+      <div class="page-title">Attendance Report</div>
+      <div class="page-sub">Summary report by date range</div>
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <div class="form-group" style="margin:0"><label>From</label><input type="date" id="report-from" /></div>
+        <div class="form-group" style="margin:0"><label>To</label><input type="date" id="report-to" /></div>
+        <div style="display:flex;align-items:flex-end"><button class="btn btn-primary" onclick="loadReport()">Generate Report</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Code</th><th>Days Present</th><th>First Seen</th><th>Last Seen</th></tr></thead>
+          <tbody id="report-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add">
+  <div class="modal">
+    <h3>Add New Student</h3>
+    <div class="form-group"><label>Full Name *</label><input type="text" id="add-name" placeholder="John Doe" /></div>
+    <div class="form-group"><label>Student Code *</label><input type="text" id="add-code" placeholder="STU001" /></div>
+    <div class="form-group"><label>Email</label><input type="email" id="add-email" placeholder="student@email.com" /></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-primary" onclick="addStudent()">Create Student</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-add')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-enroll">
+  <div class="modal">
+    <h3>Enroll Face Photos</h3>
+    <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px">Upload 3–10 clear face photos. Different angles and lighting improve accuracy.</p>
+    <div id="enroll-error" class="alert alert-error" style="display:none"></div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="handleDrop(event)">
+      <div style="font-size:32px">📸</div>
+      <p>Click to upload or drag & drop face photos</p>
+      <p style="font-size:12px;margin-top:4px">JPG, PNG — Min 3, Max 10 photos</p>
+    </div>
+    <input type="file" id="file-input" multiple accept="image/*" onchange="handleFiles(this.files)" />
+    <div class="preview-grid" id="preview-grid"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" id="btn-enroll" onclick="submitEnroll()">Enroll Student</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-enroll')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="debug-bar">Ready</div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('att_token') || '';
+let institutionId = localStorage.getItem('att_iid') || '';
+let ws = null;
+let videoStream = null;
+let captureInterval = null;
+let reconnectAttempts = 0;
+let stopRequested = false;
+const MAX_RECONNECTS = 10;
+let enrollStudentId = null;
+let enrollFiles = [];
+let liveLogMap = {};
+
+// ── AUTH ──────────────────────────────────────────────────────────────────
+async function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  try {
+    const fd = new FormData();
+    fd.append('username', email);
+    fd.append('password', password);
+    const res = await fetch('/api/v1/auth/token', { method: 'POST', body: fd });
+    if (!res.ok) { const e = await res.json().catch(()=>{}); throw new Error(e?.detail || 'Invalid credentials'); }
+    const data = await res.json();
+    token = data.access_token;
+    localStorage.setItem('att_token', token);
+    localStorage.setItem('att_email', email);
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    institutionId = payload.institution_id;
+    localStorage.setItem('att_iid', institutionId);
+    document.getElementById('user-badge').textContent = email;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadClasses(); loadToday();
+  } catch(e) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+}
+
+function logout() {
+  token = ''; institutionId = '';
+  localStorage.clear();
+  stopCamera();
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+if (token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.exp * 1000 > Date.now()) {
+      institutionId = payload.institution_id || localStorage.getItem('att_iid');
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      document.getElementById('user-badge').textContent = localStorage.getItem('att_email') || 'User';
+      loadClasses(); loadToday();
+    } else { token = ''; localStorage.removeItem('att_token'); }
+  } catch(e) { token = ''; }
+}
+
+function api(path, opts = {}) {
+  return fetch(path, { ...opts, headers: { 'Authorization': `Bearer ${token}`, ...(opts.headers||{}) } });
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+function showTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── CAMERA ────────────────────────────────────────────────────────────────
+async function startCamera() {
+  stopRequested = false;
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    const video = document.getElementById('video');
+    video.srcObject = videoStream;
+
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = resolve;
+      video.onerror = reject;
+    });
+    await video.play();
+
+    // Size overlay canvas to match video
+    const overlay = document.getElementById('overlay-canvas');
+    overlay.width = video.videoWidth || 640;
+    overlay.height = video.videoHeight || 480;
+
+    debug(`Camera started: ${video.videoWidth}x${video.videoHeight}`);
+
+    document.getElementById('btn-start').style.display = 'none';
+    document.getElementById('btn-stop').style.display = 'inline-flex';
+    setStatus('yellow', 'Connecting to server...');
+
+    reconnectAttempts = 0;
+    connectWS();
+  } catch(e) {
+    setStatus('red', 'Camera error: ' + e.message);
+    debug('Camera error: ' + e.message);
+  }
+}
+
+function stopCamera() {
+  stopRequested = true;
+  if (captureInterval) { clearInterval(captureInterval); captureInterval = null; }
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+  // Clear overlay
+  const overlay = document.getElementById('overlay-canvas');
+  overlay.getContext('2d').clearRect(0, 0, overlay.width, overlay.height);
+  document.getElementById('btn-start').style.display = 'inline-flex';
+  document.getElementById('btn-stop').style.display = 'none';
+  setStatus('red', 'Camera stopped');
+  debug('Camera stopped');
+}
+
+function connectWS() {
+  if (stopRequested || !videoStream) return;
+
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const url = `${proto}://${location.host}/api/v1/attendance/ws/${institutionId}`;
+  debug(`WS connecting → ${url}`);
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    reconnectAttempts = 0;
+    setStatus('green', 'Live — scanning for faces...');
+    debug('WS open ✓ — sending frames every 800ms');
+    if (captureInterval) clearInterval(captureInterval);
+    captureInterval = setInterval(captureAndSend, 800);
+  };
+
+  ws.onmessage = (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      if (data.error) {
+        debug('Server error: ' + data.error);
+        setStatus('yellow', 'Error: ' + data.error);
+        return;
+      }
+      handleRecognition(data);
+    } catch(err) { debug('Parse error: ' + err.message); }
+  };
+
+  ws.onclose = (ev) => {
+    if (captureInterval) { clearInterval(captureInterval); captureInterval = null; }
+    debug(`WS closed — code:${ev.code} reason:"${ev.reason||'none'}"`);
+    if (stopRequested || !videoStream) return;
+    reconnectAttempts++;
+    if (reconnectAttempts > MAX_RECONNECTS) {
+      setStatus('red', 'Connection failed. Reload the page.');
+      return;
+    }
+    const delay = Math.min(1000 * reconnectAttempts, 6000);
+    setStatus('yellow', `Reconnecting in ${delay/1000}s…`);
+    setTimeout(() => { if (!stopRequested && videoStream) connectWS(); }, delay);
+  };
+
+  ws.onerror = () => {
+    debug('WS onerror — check console');
+    setStatus('red', 'WebSocket error');
+  };
+}
+
+function captureAndSend() {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  const video = document.getElementById('video');
+  if (!video.videoWidth || video.readyState < 2) return;
+
+  const canvas = document.getElementById('capture-canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const b64 = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  const classId = document.getElementById('class-select').value || null;
+  ws.send(JSON.stringify({ frame: b64, class_id: classId }));
+}
+
+function handleRecognition(data) {
+  const overlay = document.getElementById('overlay-canvas');
+  const video = document.getElementById('video');
+  const ctx = overlay.getContext('2d');
+
+  // Keep overlay sized to video
+  if (overlay.width !== video.videoWidth && video.videoWidth) {
+    overlay.width = video.videoWidth;
+    overlay.height = video.videoHeight;
+  }
+
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+
+  if (data.bbox) {
+    const [x, y, w, h] = data.bbox;
+    const scaleX = overlay.width / 640;
+    const scaleY = overlay.height / 480;
+
+    ctx.strokeStyle = data.recognized ? '#10b981' : '#ef4444';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(x * scaleX, y * scaleY, w * scaleX, h * scaleY);
+
+    if (data.recognized) {
+      ctx.fillStyle = 'rgba(16,185,129,0.85)';
+      ctx.fillRect(x * scaleX, (y + h) * scaleY, w * scaleX, 26);
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(`${data.name} (${data.confidence}%)`, (x + 4) * scaleX, (y + h + 17) * scaleY);
+    }
+  }
+
+  if (data.recognized && data.attendance_marked) {
+    setStatus('green', `✓ Marked: ${data.name}`);
+    addToLiveLog(data);
+    showToast(`✓ ${data.name} — Attendance marked!`, 'success');
+  } else if (data.recognized && data.already_marked) {
+    setStatus('green', `Already marked: ${data.name}`);
+  }
+  // else: no face / no match — keep green "scanning" status
+}
+
+function addToLiveLog(data) {
+  if (liveLogMap[data.student_id]) return;
+  liveLogMap[data.student_id] = true;
+  const log = document.getElementById('live-log');
+  const initials = data.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2);
+  const item = document.createElement('div');
+  item.className = 'log-item';
+  item.innerHTML = `
+    <div class="log-avatar">${initials}</div>
+    <div class="log-info">
+      <div class="log-name">${data.name}</div>
+      <div class="log-meta">${new Date().toLocaleTimeString()} · ${data.method} · ${data.confidence}%</div>
+    </div>
+    <span class="badge badge-success">Present</span>`;
+  log.insertBefore(item, log.firstChild);
+  const c = document.getElementById('log-count');
+  c.textContent = parseInt(c.textContent || 0) + 1;
+}
+
+function setStatus(color, text) {
+  document.getElementById('status-dot').className = `dot dot-${color}`;
+  document.getElementById('status-text').textContent = text;
+}
+
+function debug(msg) {
+  const bar = document.getElementById('debug-bar');
+  bar.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  console.log('[ATT]', msg);
+}
+
+// ── STUDENTS ──────────────────────────────────────────────────────────────
+async function loadStudents() {
+  const grid = document.getElementById('students-grid');
+  grid.innerHTML = '<div class="empty-state"><div class="icon">⏳</div>Loading...</div>';
+  try {
+    const students = await api('/api/v1/students/').then(r => r.json());
+    if (!students.length) {
+      grid.innerHTML = '<div class="empty-state"><div class="icon">👥</div><p>No students yet.</p></div>';
+      return;
+    }
+    grid.innerHTML = students.map(s => `
+      <div class="student-card">
+        <div class="student-card-header">
+          <div class="avatar-lg">${s.full_name.slice(0,2).toUpperCase()}</div>
+          <div><div class="student-name">${s.full_name}</div><div class="student-code">${s.student_code}</div></div>
+        </div>
+        <div style="font-size:13px;color:var(--text-muted)">${s.email || 'No email'}</div>
+        <div class="student-tags">
+          <span class="badge ${s.consent_given?'badge-success':'badge-warning'}">${s.consent_given?'✓ Consent':'✗ No Consent'}</span>
+          <span class="badge ${s.is_enrolled?'badge-success':'badge-info'}">${s.is_enrolled?'✓ Enrolled':'Not Enrolled'}</span>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          ${!s.consent_given ? `<button class="btn btn-ghost" style="font-size:12px;padding:6px 12px" onclick="giveConsent('${s.id}')">Give Consent</button>` : ''}
+          ${s.consent_given ? `<button class="btn btn-primary" style="font-size:12px;padding:6px 12px" onclick="openEnroll('${s.id}','${s.full_name}')">📸 Enroll</button>` : ''}
+          <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px;color:var(--danger)" onclick="deleteStudent('${s.id}','${s.full_name}')">Delete</button>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    grid.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
+  }
+}
+
+function openAddStudent() {
+  ['add-name','add-code','add-email'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('modal-add').classList.add('open');
+}
+
+async function addStudent() {
+  const name = document.getElementById('add-name').value.trim();
+  const code = document.getElementById('add-code').value.trim();
+  const email = document.getElementById('add-email').value.trim();
+  if (!name || !code) return showToast('Name and code required', 'error');
+  const res = await api('/api/v1/students/', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ full_name: name, student_code: code, email: email || null })
+  });
+  if (res.ok) { closeModal('modal-add'); showToast('Student added!', 'success'); loadStudents(); }
+  else showToast('Failed to add student', 'error');
+}
+
+async function giveConsent(id) {
+  await api('/api/v1/students/consent', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ student_id: id, consent_given: true })
+  });
+  loadStudents(); showToast('Consent recorded', 'success');
+}
+
+async function deleteStudent(id, name) {
+  if (!confirm(`Delete ${name}?`)) return;
+  await api(`/api/v1/students/${id}`, { method: 'DELETE' });
+  loadStudents(); showToast('Deleted', 'success');
+}
+
+// ── ENROLLMENT ────────────────────────────────────────────────────────────
+function openEnroll(id, name) {
+  enrollStudentId = id; enrollFiles = [];
+  document.getElementById('preview-grid').innerHTML = '';
+  document.getElementById('enroll-error').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  document.getElementById('modal-enroll').querySelector('h3').textContent = `Enroll: ${name}`;
+  document.getElementById('modal-enroll').classList.add('open');
+}
+
+function handleFiles(files) {
+  for (const f of files) { if (enrollFiles.length >= 10) break; enrollFiles.push(f); }
+  renderPreviews();
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+}
+
+function renderPreviews() {
+  document.getElementById('preview-grid').innerHTML = enrollFiles.map(f =>
+    `<div class="preview-img"><img src="${URL.createObjectURL(f)}" /></div>`).join('');
+}
+
+async function submitEnroll() {
+  if (enrollFiles.length < 3) {
+    const el = document.getElementById('enroll-error');
+    el.textContent = 'Upload at least 3 photos'; el.style.display = 'block'; return;
+  }
+  const btn = document.getElementById('btn-enroll');
+  btn.disabled = true; btn.textContent = 'Enrolling...';
+  const fd = new FormData();
+  enrollFiles.forEach(f => fd.append('images', f));
+  try {
+    const res = await api(`/api/v1/students/${enrollStudentId}/enroll`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (res.ok) {
+      closeModal('modal-enroll');
+      showToast(`✓ Enrolled with ${data.enrolled_count} faces`, 'success');
+      loadStudents();
+    } else {
+      const el = document.getElementById('enroll-error');
+      el.textContent = data.detail || 'Enrollment failed'; el.style.display = 'block';
+    }
+  } catch(e) {
+    const el = document.getElementById('enroll-error');
+    el.textContent = e.message; el.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Enroll Student';
+  }
+}
+
+// ── TODAY ─────────────────────────────────────────────────────────────────
+async function loadToday() {
+  document.getElementById('today-date').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  try {
+    const logs = await api('/api/v1/attendance/today').then(r => r.json());
+    document.getElementById('today-stats').innerHTML = `
+      <div class="stat-card"><div class="stat-value">${logs.length}</div><div class="stat-label">Present Today</div></div>
+      <div class="stat-card"><div class="stat-value">${logs.filter(l=>l.method==='hybrid'||l.method==='cnn_only'||l.method==='lbph_only').length}</div><div class="stat-label">Auto Detected</div></div>
+      <div class="stat-card"><div class="stat-value">${logs.filter(l=>l.method==='manual').length}</div><div class="stat-label">Manual</div></div>`;
+    const tbody = document.getElementById('today-table');
+    tbody.innerHTML = logs.length ? logs.map(l => `
+      <tr>
+        <td>${l.student_name}</td>
+        <td style="color:var(--text-muted)">${l.student_code}</td>
+        <td>${new Date(l.marked_at).toLocaleTimeString()}</td>
+        <td>${l.confidence ? l.confidence+'%' : '—'}</td>
+        <td><span class="badge badge-info">${l.method}</span></td>
+        <td><span class="badge badge-success">${l.status}</span></td>
+      </tr>`).join('') :
+      '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:32px">No attendance today</td></tr>';
+  } catch(e) { console.error(e); }
+}
+
+// ── REPORT ────────────────────────────────────────────────────────────────
+async function loadReport() {
+  const from = document.getElementById('report-from').value;
+  const to = document.getElementById('report-to').value;
+  const params = [];
+  if (from) params.push(`from_date=${from}`);
+  if (to) params.push(`to_date=${to}`);
+  const url = '/api/v1/attendance/report' + (params.length ? '?' + params.join('&') : '');
+  const rows = await api(url).then(r => r.json());
+  document.getElementById('report-table').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.student_name}</td>
+      <td style="color:var(--text-muted)">${r.student_code}</td>
+      <td><strong>${r.days_present}</strong></td>
+      <td style="color:var(--text-muted)">${r.first_seen ? new Date(r.first_seen).toLocaleDateString() : '—'}</td>
+      <td style="color:var(--text-muted)">${r.last_seen ? new Date(r.last_seen).toLocaleDateString() : '—'}</td>
+    </tr>`).join('') :
+    '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:32px">No records</td></tr>';
+}
+
+// ── CLASSES ───────────────────────────────────────────────────────────────
+async function loadClasses() {
+  try {
+    const res = await api('/api/v1/classes/');
+    if (!res.ok) return;
+    const classes = await res.json();
+    const sel = document.getElementById('class-select');
+    while (sel.options.length > 1) sel.remove(1);
+    classes.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.name} (${c.code})`; sel.appendChild(o); });
+  } catch(e) {}
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg, type='success') {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.style.cssText = `background:${type==='success'?'var(--success)':'var(--danger)'};color:white`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+const today2 = new Date().toISOString().split('T')[0];
+const monthAgo = new Date(Date.now()-30*24*60*60*1000).toISOString().split('T')[0];
+document.getElementById('report-from').value = monthAgo;
+document.getElementById('report-to').value = today2;
+</script>
+</body>
+</html> -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Attendance System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080c10;
+  --bg2:#0d1117;
+  --surface:#111820;
+  --surface2:#171f2a;
+  --surface3:#1c2533;
+  --border:rgba(255,255,255,.07);
+  --border2:rgba(255,255,255,.12);
+  --text:#e8edf3;
+  --text2:#8a9bb0;
+  --text3:#4d6070;
+  --accent:#3b82f6;
+  --accent2:#2563eb;
+  --green:#22c55e;
+  --amber:#f59e0b;
+  --red:#ef4444;
+  --purple:#a855f7;
+  --cyan:#06b6d4;
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+  --r:10px;
+  --r2:14px;
+}
+body.light{
+  --bg:#f1f5f9;
+  --bg2:#ffffff;
+  --surface:#ffffff;
+  --surface2:#f8fafc;
+  --surface3:#f1f5f9;
+  --border:rgba(0,0,0,.08);
+  --border2:rgba(0,0,0,.14);
+  --text:#0f172a;
+  --text2:#475569;
+  --text3:#94a3b8;
+}
+body.light tbody tr:hover td{background:rgba(0,0,0,.02)}
+body.light .form-input{color:var(--text)}
+body.light select.form-input option{background:#fff;color:#0f172a}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;overflow:hidden}
+
+/* ── LAYOUT ── */
+.shell{display:grid;grid-template-columns:220px 1fr;grid-template-rows:100vh;height:100vh}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.main{display:flex;flex-direction:column;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.logo{padding:22px 18px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.logo-mark{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;font-size:15px;flex-shrink:0}
+.logo-text{font-size:14px;font-weight:600;letter-spacing:-.3px;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--text3);font-family:var(--mono)}
+
+.nav-group{padding:12px 8px 0}
+.nav-label{font-size:10px;font-weight:500;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;padding:0 8px;margin-bottom:4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--r);font-size:13px;color:var(--text2);background:none;border:none;width:100%;cursor:pointer;transition:.15s;text-align:left;position:relative}
+.nav-item i{font-size:16px;width:18px;text-align:center;flex-shrink:0}
+.nav-item:hover{background:var(--surface);color:var(--text)}
+.nav-item.active{background:rgba(59,130,246,.12);color:var(--accent)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:20%;height:60%;width:2px;border-radius:2px;background:var(--accent)}
+.nav-item.danger{color:rgba(239,68,68,.8)}
+.nav-item.danger:hover{background:rgba(239,68,68,.08);color:var(--red)}
+
+.sidebar-bottom{margin-top:auto;padding:12px 8px;border-top:1px solid var(--border)}
+.user-chip{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r);background:var(--surface)}
+.user-av{width:30px;height:30px;border-radius:50%;background:var(--accent2);display:grid;place-items:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0}
+.user-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-size:10px;color:var(--text3)}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:54px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.page-title{font-size:15px;font-weight:600;color:var(--text)}
+.page-sub{font-size:12px;color:var(--text3);font-family:var(--mono)}
+.topbar-right{display:flex;align-items:center;gap:8px}
+
+/* ── CONTENT ── */
+.content-wrap{flex:1;overflow-y:auto;padding:20px 24px 32px;background:var(--bg)}
+
+/* ── PAGES ── */
+.page{display:none}
+.page.active{display:block}
+
+/* ── COMPONENTS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border)}
+.card-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px;color:var(--text)}
+.card-body{padding:16px 18px}
+.card-body.no-pad{padding:0}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);font-size:12px;font-weight:500;border:1px solid transparent;cursor:pointer;transition:.15s;font-family:var(--font);white-space:nowrap}
+.btn i{font-size:14px}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-ghost{background:transparent;color:var(--text2);border-color:var(--border2)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-danger{background:rgba(239,68,68,.1);color:var(--red);border-color:rgba(239,68,68,.2)}
+.btn-danger:hover{background:rgba(239,68,68,.2)}
+.btn-sm{padding:5px 10px;font-size:11px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.pill-green{background:rgba(34,197,94,.12);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+.pill-amber{background:rgba(245,158,11,.1);color:#fbbf24;border:1px solid rgba(245,158,11,.2)}
+.pill-red{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2)}
+.pill-blue{background:rgba(59,130,246,.1);color:#60a5fa;border:1px solid rgba(59,130,246,.2)}
+.pill-purple{background:rgba(168,85,247,.1);color:#c084fc;border:1px solid rgba(168,85,247,.2)}
+.pill-gray{background:rgba(255,255,255,.05);color:var(--text2);border:1px solid var(--border)}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px 18px;position:relative;overflow:hidden}
+.stat-label{font-size:11px;color:var(--text3);font-weight:500;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.stat-label i{font-size:13px}
+.stat-val{font-size:26px;font-weight:600;font-family:var(--mono);line-height:1.1;margin-bottom:4px}
+.stat-hint{font-size:11px;color:var(--text3)}
+.stat-stripe{position:absolute;top:0;left:0;width:3px;height:100%;border-radius:0}
+
+.grid-2{display:grid;grid-template-columns:1fr 320px;gap:14px;margin-bottom:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid-auto{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{padding:10px 16px;text-align:left;color:var(--text3);font-weight:500;font-size:11px;background:var(--surface2);border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:10px 16px;border-bottom:1px solid var(--border)}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ── FORM ── */
+.form-field{display:flex;flex-direction:column;gap:4px}
+.form-label{font-size:11px;font-weight:500;color:var(--text3)}
+.form-input{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);padding:8px 12px;font-size:13px;outline:none;font-family:var(--font);transition:.15s}
+.form-input:focus{border-color:var(--accent);background:var(--surface3)}
+.form-input::placeholder{color:var(--text3)}
+select.form-input option{background:var(--surface2)}
+
+/* ── CAMERA ── */
+.cam-shell{display:grid;grid-template-columns:1fr 300px;gap:14px}
+.cam-viewport{background:#000;border-radius:var(--r2);border:1px solid var(--border);aspect-ratio:4/3;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#video{width:100%;height:100%;object-fit:cover;display:block}
+#overlay-canvas{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#capture-canvas{display:none}
+.cam-idle{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text3);font-size:13px}
+.cam-idle i{font-size:40px;opacity:.3}
+.cam-live-badge{position:absolute;top:10px;left:10px;background:rgba(34,197,94,.9);color:#fff;font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;display:flex;align-items:center;gap:5px;backdrop-filter:blur(4px)}
+.scan-line{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);animation:scan 2.2s linear infinite;display:none}
+@keyframes scan{0%{top:5%}100%{top:95%}}
+.dot-pulse{width:6px;height:6px;border-radius:50%;background:#fff;animation:dp 1.2s ease-in-out infinite}
+@keyframes dp{0%,100%{opacity:1}50%{opacity:.3}}
+
+.feed-list{display:flex;flex-direction:column}
+.feed-item{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.feed-item:last-child{border-bottom:none}
+.feed-av{width:32px;height:32px;border-radius:50%;background:var(--surface3);display:grid;place-items:center;font-size:11px;font-weight:600;flex-shrink:0}
+.feed-name{font-size:13px;font-weight:500}
+.feed-meta{font-size:11px;color:var(--text3);margin-top:1px;font-family:var(--mono)}
+
+/* ── STUDENT CARD ── */
+.s-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px;transition:.2s}
+.s-card:hover{border-color:var(--border2)}
+.s-card-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.s-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;flex-shrink:0}
+.s-name{font-size:13px;font-weight:600}
+.s-code{font-size:11px;color:var(--text3);font-family:var(--mono)}
+.s-email{font-size:11px;color:var(--text3);margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.s-actions{display:flex;gap:6px}
+
+/* ── PROGRESS ── */
+.pbar{height:4px;border-radius:2px;background:var(--surface3);overflow:hidden;margin-top:3px}
+.pbar-fill{height:100%;border-radius:2px;transition:width .5s}
+
+/* ── MODAL ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);padding:24px;width:100%;max-width:480px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-title{font-size:15px;font-weight:600}
+.modal-form{display:flex;flex-direction:column;gap:12px}
+.modal-footer{display:flex;gap:8px;margin-top:20px}
+
+/* ── ENROLL DROP ── */
+.drop-zone{border:1.5px dashed var(--border2);border-radius:var(--r);padding:24px;text-align:center;cursor:pointer;transition:.15s;color:var(--text3)}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:rgba(59,130,246,.04);color:var(--text2)}
+.drop-zone i{font-size:28px;margin-bottom:6px;display:block}
+.drop-zone p{font-size:12px}
+.preview-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.prev-img{aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--surface2)}
+.prev-img img{width:100%;height:100%;object-fit:cover}
+input[type=file]{display:none}
+
+/* ── ALERT ── */
+.alert{padding:10px 14px;border-radius:var(--r);font-size:12px;margin-bottom:12px}
+.alert-error{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#f87171}
+.alert-success{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);color:#4ade80}
+
+/* ── TOAST ── */
+#toast-area{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:9999}
+.toast{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--r);font-size:13px;font-weight:500;border:1px solid;animation:toastIn .25s ease;max-width:320px}
+.toast-success{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.2);color:#4ade80}
+.toast-error{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2);color:#f87171}
+.toast-info{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.2);color:#60a5fa}
+@keyframes toastIn{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── EMPTY ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:48px;color:var(--text3);font-size:13px}
+.empty i{font-size:36px;opacity:.25}
+
+/* ── SPINNER ── */
+.spinner{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-row{display:flex;align-items:center;justify-content:center;gap:10px;padding:40px;color:var(--text3);font-size:13px}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:4px}
+
+/* ── SEARCH ── */
+.search-wrap{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:6px 12px}
+.search-wrap i{color:var(--text3);font-size:14px}
+.search-wrap input{background:none;border:none;outline:none;color:var(--text);font-size:12px;width:160px;font-family:var(--font)}
+.search-wrap input::placeholder{color:var(--text3)}
+
+/* ── STATUS DOT ── */
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot-green{background:var(--green);box-shadow:0 0 0 2px rgba(34,197,94,.2);animation:glow 1.5s ease-in-out infinite}
+.dot-red{background:var(--red)}
+.dot-amber{background:var(--amber);animation:glow 1.5s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* ── CHART CONTAINERS ── */
+.chart-box{height:200px;position:relative}
+.chart-box-lg{height:240px;position:relative}
+
+/* ── DEBUG BAR ── */
+#debug-bar{position:fixed;bottom:0;left:220px;right:0;background:rgba(8,12,16,.95);border-top:1px solid var(--border);padding:4px 16px;font-size:10px;color:var(--text3);font-family:var(--mono);z-index:500}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════ LOGIN ════ -->
+<div id="login-screen" style="position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:200">
+  <div style="width:100%;max-width:380px;padding:20px">
+    <div style="text-align:center;margin-bottom:32px">
+      <div style="width:44px;height:44px;background:var(--accent);border-radius:12px;display:grid;place-items:center;font-size:22px;margin:0 auto 12px">🎓</div>
+      <h1 style="font-size:20px;font-weight:600;margin-bottom:4px">AI Attendance System</h1>
+      <p style="font-size:12px;color:var(--text3)">Sign in to manage attendance</p>
+    </div>
+    <div id="login-err" class="alert alert-error" style="display:none"></div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="form-field">
+        <label class="form-label">Email</label>
+        <input id="l-email" type="email" class="form-input" placeholder="admin@college.com" value="admin@college.com"/>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Password</label>
+        <input id="l-pass" type="password" class="form-input" placeholder="••••••••" value="admin123" onkeydown="if(event.key==='Enter')doLogin()"/>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;font-size:13px;margin-top:4px" onclick="doLogin()" id="login-btn">
+        Sign In
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════ APP ════ -->
+<div class="shell" id="app" style="display:none">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">🎓</div>
+      <div>
+        <div class="logo-text">AI Attendance</div>
+        <div class="logo-sub">v2.0 · face recognition</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Main</div>
+      <button class="nav-item active" data-page="dashboard" onclick="nav('dashboard',this)"><i class="ti ti-layout-dashboard"></i>Dashboard</button>
+      <button class="nav-item" data-page="camera" onclick="nav('camera',this)"><i class="ti ti-camera"></i>Live Camera</button>
+      <button class="nav-item" data-page="students" onclick="nav('students',this)"><i class="ti ti-users"></i>Students</button>
+    </div>
+    <div class="nav-group" style="margin-top:6px">
+      <div class="nav-label">Analytics</div>
+      <button class="nav-item" data-page="today" onclick="nav('today',this)"><i class="ti ti-calendar-event"></i>Today's Log</button>
+      <button class="nav-item" data-page="reports" onclick="nav('reports',this)"><i class="ti ti-chart-bar"></i>Reports</button>
+      <button class="nav-item" data-page="defaulters" onclick="nav('defaulters',this)"><i class="ti ti-alert-triangle"></i>Defaulters</button>
+    </div>
+    <div class="nav-group" style="margin-top:6px">
+      <div class="nav-label">System</div>
+      <button class="nav-item" data-page="admin" onclick="nav('admin',this)"><i class="ti ti-settings"></i>Admin Panel</button>
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-chip">
+        <div class="user-av" id="sb-av">AD</div>
+        <div style="min-width:0">
+          <div class="user-name" id="sb-name">Admin</div>
+          <div class="user-role" id="sb-email">—</div>
+        </div>
+      </div>
+      <button class="nav-item danger" onclick="doLogout()" style="margin-top:6px"><i class="ti ti-logout"></i>Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="status-dot dot-red" id="global-dot"></div>
+        <div>
+          <div class="page-title" id="pg-title">Dashboard</div>
+          <div class="page-sub" id="pg-sub"></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">
+          <i class="ti ti-sun" id="theme-icon"></i>
+        </button>
+        <div class="search-wrap"><i class="ti ti-search"></i><input placeholder="Search…" id="global-search" oninput="handleSearch(this.value)"/></div>
+        <button class="btn btn-ghost btn-sm" onclick="refreshPage()"><i class="ti ti-refresh"></i></button>
+      </div>
+    </div>
+
+    <div class="content-wrap" id="content-wrap">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="page active" id="pg-dashboard">
+        <div class="stat-grid" id="dash-stats">
+          <div class="stat-card"><div class="stat-stripe" style="background:var(--green)"></div><div class="stat-label"><i class="ti ti-users"></i>Present Today</div><div class="stat-val" id="s-present">—</div><div class="stat-hint">auto-detected faces</div></div>
+          <div class="stat-card"><div class="stat-stripe" style="background:var(--red)"></div><div class="stat-label"><i class="ti ti-user-off"></i>Absent</div><div class="stat-val" id="s-absent">—</div><div class="stat-hint">not yet detected</div></div>
+          <div class="stat-card"><div class="stat-stripe" style="background:var(--accent)"></div><div class="stat-label"><i class="ti ti-chart-pie"></i>Attendance Rate</div><div class="stat-val" id="s-rate">—</div><div class="stat-hint">today's percentage</div></div>
+          <div class="stat-card"><div class="stat-stripe" style="background:var(--amber)"></div><div class="stat-label"><i class="ti ti-alert-circle"></i>Total Students</div><div class="stat-val" id="s-total">—</div><div class="stat-hint">enrolled in system</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-trending-up"></i>Attendance Trend (7 days)</span></div>
+            <div class="card-body"><div class="chart-box"><canvas id="trend-chart"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-chart-donut"></i>By Method</span></div>
+            <div class="card-body"><div class="chart-box"><canvas id="method-chart"></canvas></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title"><i class="ti ti-clock"></i>Recent Attendance</span></div>
+          <div class="tbl-wrap" id="dash-recent"><div class="loading-row"><span class="spinner"></span>Loading…</div></div>
+        </div>
+      </div>
+
+      <!-- ── CAMERA ── -->
+      <div class="page" id="pg-camera">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+          <select class="form-input" id="cam-class" style="width:220px">
+            <option value="">— No class —</option>
+          </select>
+          <button class="btn btn-primary" id="btn-start-cam" onclick="startCam()"><i class="ti ti-player-play"></i>Start Camera</button>
+          <button class="btn btn-danger" id="btn-stop-cam" onclick="stopCam()" style="display:none"><i class="ti ti-player-stop"></i>Stop</button>
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)">
+            <div class="status-dot dot-red" id="cam-dot"></div>
+            <span id="cam-status-text">Camera off</span>
+          </div>
+        </div>
+        <div class="cam-shell">
+          <div>
+            <div class="cam-viewport" id="cam-viewport">
+              <div class="cam-idle" id="cam-idle"><i class="ti ti-camera-off"></i><span>Click "Start Camera" to begin</span></div>
+              <video id="video" autoplay muted playsinline style="display:none"></video>
+              <canvas id="overlay-canvas"></canvas>
+              <canvas id="capture-canvas"></canvas>
+              <div class="scan-line" id="scan-line"></div>
+              <div class="cam-live-badge" id="cam-live-badge" style="display:none"><div class="dot-pulse"></div>LIVE</div>
+            </div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column">
+            <div class="card-head">
+              <span class="card-title"><i class="ti ti-list-check"></i>Session Log</span>
+              <span style="font-size:11px;color:var(--text3);font-family:var(--mono)" id="cam-log-count">0 marked</span>
+            </div>
+            <div style="flex:1;overflow-y:auto;max-height:420px" id="cam-log-list">
+              <div class="empty"><i class="ti ti-scan"></i>Waiting for detections…</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STUDENTS ── -->
+      <div class="page" id="pg-students">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div style="display:flex;gap:6px;align-items:center">
+            <span style="font-size:12px;color:var(--text3)" id="student-count">Loading…</span>
+          </div>
+          <button class="btn btn-primary" onclick="openAddModal()"><i class="ti ti-user-plus"></i>Add Student</button>
+        </div>
+        <div class="grid-auto" id="student-grid">
+          <div class="loading-row" style="grid-column:1/-1"><span class="spinner"></span>Loading students…</div>
+        </div>
+      </div>
+
+      <!-- ── TODAY ── -->
+      <div class="page" id="pg-today">
+        <div class="stat-grid" id="today-stats" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat-card"><div class="stat-stripe" style="background:var(--green)"></div><div class="stat-label">Present</div><div class="stat-val" id="td-present">—</div></div>
+          <div class="stat-card"><div class="stat-stripe" style="background:var(--accent)"></div><div class="stat-label">Auto Detected</div><div class="stat-val" id="td-auto">—</div></div>
+          <div class="stat-card"><div class="stat-stripe" style="background:var(--purple)"></div><div class="stat-label">Manual</div><div class="stat-val" id="td-manual">—</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title"><i class="ti ti-calendar-event"></i>Today's Records</span><button class="btn btn-ghost btn-sm" onclick="loadToday()"><i class="ti ti-refresh"></i>Refresh</button></div>
+          <div class="tbl-wrap" id="today-tbl"><div class="loading-row"><span class="spinner"></span>Loading…</div></div>
+        </div>
+      </div>
+
+      <!-- ── REPORTS ── -->
+      <div class="page" id="pg-reports">
+        <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:flex-end">
+          <div class="form-field"><label class="form-label">From Date</label><input type="date" class="form-input" id="r-from"/></div>
+          <div class="form-field"><label class="form-label">To Date</label><input type="date" class="form-input" id="r-to"/></div>
+          <button class="btn btn-primary" onclick="loadReport()"><i class="ti ti-chart-bar"></i>Generate</button>
+          <button class="btn btn-ghost" onclick="downloadCSV()"><i class="ti ti-download"></i>CSV</button>
+        </div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="card-head"><span class="card-title"><i class="ti ti-trending-up"></i>Days Present Per Student</span></div>
+          <div class="card-body"><div class="chart-box-lg"><canvas id="report-chart"></canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title"><i class="ti ti-table"></i>Detailed Report</span></div>
+          <div class="tbl-wrap" id="report-tbl"><div class="empty"><i class="ti ti-chart-bar"></i>Set date range and click Generate</div></div>
+        </div>
+      </div>
+
+      <!-- ── DEFAULTERS ── -->
+      <div class="page" id="pg-defaulters">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+          <div class="form-field"><label class="form-label">Threshold %</label><input type="number" class="form-input" id="def-thresh" value="75" min="1" max="100" style="width:100px"/></div>
+          <button class="btn btn-primary" onclick="loadDefaulters()" style="align-self:flex-end"><i class="ti ti-search"></i>Find Defaulters</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title"><i class="ti ti-alert-triangle"></i>Defaulters</span><span style="font-size:11px;color:var(--text3)" id="def-count"></span></div>
+          <div class="tbl-wrap" id="def-tbl"><div class="empty"><i class="ti ti-alert-triangle"></i>Click "Find Defaulters" to load</div></div>
+        </div>
+      </div>
+
+      <!-- ── ADMIN ── -->
+      <div class="page" id="pg-admin">
+        <div class="grid-3" style="margin-bottom:14px">
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-building"></i>Institution</span></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text3)">Institution ID</span><span style="font-family:var(--mono);color:var(--accent)" id="admin-iid">—</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text3)">Logged in as</span><span id="admin-email">—</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-brain"></i>Recognition Model</span></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text3)">Method</span><span class="pill pill-blue">Hybrid CNN+LBPH</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text3)">Capture interval</span><span style="font-family:var(--mono)">800 ms</span></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--text3)">WS reconnects</span><span style="font-family:var(--mono)">10 max</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="card-title"><i class="ti ti-api"></i>API Status</span></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:8px;font-size:12px" id="api-status-box">
+                <div class="loading-row" style="padding:8px"><span class="spinner"></span>Checking…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title"><i class="ti ti-stack-2"></i>Classes</span><button class="btn btn-primary btn-sm" onclick="openAddClass()"><i class="ti ti-plus"></i>Add Class</button></div>
+          <div class="tbl-wrap" id="admin-classes-tbl"><div class="loading-row"><span class="spinner"></span>Loading…</div></div>
+        </div>
+      </div>
+
+    </div><!-- /content-wrap -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ── MODALS ── -->
+<!-- Add Student -->
+<div class="modal-bg" id="modal-add-student">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Add New Student</div><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-add-student')"><i class="ti ti-x"></i></button></div>
+    <div id="add-student-err" class="alert alert-error" style="display:none"></div>
+    <div class="modal-form">
+      <div class="form-field"><label class="form-label">Full Name *</label><input type="text" class="form-input" id="add-name" placeholder="John Doe"/></div>
+      <div class="form-field"><label class="form-label">Student Code *</label><input type="text" class="form-input" id="add-code" placeholder="STU001"/></div>
+      <div class="form-field"><label class="form-label">Email</label><input type="email" class="form-input" id="add-email" placeholder="student@college.com"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="submitAddStudent()" id="btn-add-submit"><i class="ti ti-user-plus"></i>Create Student</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-student')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Enroll Photos -->
+<div class="modal-bg" id="modal-enroll">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title" id="enroll-title">Enroll Face Photos</div><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-enroll')"><i class="ti ti-x"></i></button></div>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:14px">Upload 3–10 clear face photos. Different angles improve accuracy.</p>
+    <div id="enroll-err" class="alert alert-error" style="display:none"></div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+      <i class="ti ti-camera"></i>
+      <p>Click to upload or drag & drop photos</p>
+      <p style="font-size:11px;margin-top:3px;color:var(--text3)">JPG, PNG — Min 3, Max 10</p>
+    </div>
+    <input type="file" id="file-input" multiple accept="image/*" onchange="handleFiles(this.files)"/>
+    <div class="preview-grid" id="preview-grid"></div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="btn-enroll-submit" onclick="submitEnroll()"><i class="ti ti-camera"></i>Enroll Student</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-enroll')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Class -->
+<div class="modal-bg" id="modal-add-class">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Add Class</div><button class="btn btn-ghost btn-sm" onclick="closeModal('modal-add-class')"><i class="ti ti-x"></i></button></div>
+    <div id="add-class-err" class="alert alert-error" style="display:none"></div>
+    <div class="modal-form">
+      <div class="form-field"><label class="form-label">Class Name *</label><input type="text" class="form-input" id="cls-name" placeholder="Computer Science A"/></div>
+      <div class="form-field"><label class="form-label">Class Code *</label><input type="text" class="form-input" id="cls-code" placeholder="CS-A"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="submitAddClass()"><i class="ti ti-plus"></i>Create Class</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-class')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-area"></div>
+<div id="debug-bar">Ready — not connected to backend yet</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════════
+// CONFIG & STATE
+// ═══════════════════════════════════════════════════════════════
+const BASE = '';           // same origin — proxy or direct
+let TOKEN = localStorage.getItem('att_token') || '';
+let INSTITUTION_ID = localStorage.getItem('att_iid') || '';
+let USER_EMAIL = localStorage.getItem('att_email') || '';
+
+let ws = null;
+let videoStream = null;
+let captureInterval = null;
+let stopRequested = false;
+let reconnectAttempts = 0;
+const MAX_RECONNECTS = 10;
+let camLogCount = 0;
+let camLogSeen = {};
+
+let enrollStudentId = null;
+let enrollFiles = [];
+
+let trendChart = null, methodChart = null, reportChartInst = null;
+let currentPage = 'dashboard';
+
+const PAGE_TITLES = {
+  dashboard: 'Dashboard', camera: 'Live Camera', students: 'Students',
+  today: "Today's Log", reports: 'Reports', defaulters: 'Defaulters', admin: 'Admin Panel'
+};
+
+// ═══════════════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════════════
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  const errEl = document.getElementById('login-err');
+  errEl.style.display = 'none';
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Signing in…';
+  try {
+    const fd = new FormData();
+    fd.append('username', email);
+    fd.append('password', pass);
+    const res = await fetch('/api/v1/auth/token', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.detail || 'Invalid credentials');
+    }
+    const data = await res.json();
+    TOKEN = data.access_token;
+    const payload = JSON.parse(atob(TOKEN.split('.')[1]));
+    INSTITUTION_ID = payload.institution_id || '';
+    USER_EMAIL = email;
+    localStorage.setItem('att_token', TOKEN);
+    localStorage.setItem('att_iid', INSTITUTION_ID);
+    localStorage.setItem('att_email', email);
+    showApp();
+  } catch (e) {
+    errEl.textContent = e.message; errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.innerHTML = 'Sign In';
+  }
+}
+
+function doLogout() {
+  TOKEN = ''; INSTITUTION_ID = ''; USER_EMAIL = '';
+  localStorage.clear();
+  stopCam();
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'grid';
+  const initials = USER_EMAIL.slice(0,2).toUpperCase();
+  document.getElementById('sb-av').textContent = initials;
+  document.getElementById('sb-name').textContent = USER_EMAIL.split('@')[0];
+  document.getElementById('sb-email').textContent = USER_EMAIL;
+  document.getElementById('admin-iid').textContent = INSTITUTION_ID || '(none)';
+  document.getElementById('admin-email').textContent = USER_EMAIL;
+  setGlobalDot('green');
+  loadDashboard();
+  loadClasses();
+  checkAPIStatus();
+  // Default report dates
+  const now = new Date();
+  document.getElementById('r-to').value = now.toISOString().split('T')[0];
+  document.getElementById('r-from').value = new Date(now - 30 * 864e5).toISOString().split('T')[0];
+}
+
+// Auto-login if valid token exists
+if (TOKEN) {
+  try {
+    const payload = JSON.parse(atob(TOKEN.split('.')[1]));
+    if (payload.exp * 1000 > Date.now()) {
+      INSTITUTION_ID = payload.institution_id || localStorage.getItem('att_iid') || '';
+      showApp();
+    } else { TOKEN = ''; localStorage.removeItem('att_token'); }
+  } catch { TOKEN = ''; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// API HELPER
+// ═══════════════════════════════════════════════════════════════
+function apiReq(path, opts = {}) {
+  return fetch(BASE + path, {
+    ...opts,
+    headers: { 'Authorization': `Bearer ${TOKEN}`, ...(opts.headers || {}) }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+function nav(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('pg-' + page).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('pg-title').textContent = PAGE_TITLES[page] || page;
+  document.getElementById('pg-sub').textContent = '';
+  currentPage = page;
+  if (page === 'dashboard') loadDashboard();
+  else if (page === 'students') loadStudents();
+  else if (page === 'today') loadToday();
+  else if (page === 'admin') { loadClasses(); checkAPIStatus(); }
+  else if (page === 'defaulters') loadDefaulters();
+}
+
+function refreshPage() { nav(currentPage, document.querySelector(`.nav-item[data-page="${currentPage}"]`)); }
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+async function loadDashboard() {
+  dbg('Loading dashboard…');
+  // Today stats
+  try {
+    const logs = await apiReq('/api/v1/attendance/today').then(r => r.json());
+    const auto = logs.filter(l => l.method !== 'manual').length;
+    const manual = logs.filter(l => l.method === 'manual').length;
+    document.getElementById('s-present').textContent = logs.length;
+    document.getElementById('s-auto').textContent = auto;
+    renderRecentTable(logs.slice(-10).reverse());
+    renderMethodChart(auto, manual);
+  } catch(e) { dbg('Today fetch failed: ' + e.message); }
+
+  // Students count
+  try {
+    const students = await apiReq('/api/v1/students/').then(r => r.json());
+    document.getElementById('s-total').textContent = students.length;
+    document.getElementById('s-absent').textContent = '—';
+    const rate = students.length ? '—' : '—';
+    document.getElementById('s-rate').textContent = rate;
+  } catch(e) { dbg('Students fetch failed: ' + e.message); }
+
+  // 7-day trend from report
+  try {
+    const to = new Date().toISOString().split('T')[0];
+    const from = new Date(Date.now() - 6*864e5).toISOString().split('T')[0];
+    const rows = await apiReq(`/api/v1/attendance/report?from_date=${from}&to_date=${to}`).then(r => r.json());
+    renderTrendChart(rows);
+  } catch(e) { dbg('Report fetch failed: ' + e.message); }
+}
+
+function renderRecentTable(logs) {
+  const wrap = document.getElementById('dash-recent');
+  if (!logs.length) { wrap.innerHTML = '<div class="empty"><i class="ti ti-calendar-event"></i>No attendance records today</div>'; return; }
+  wrap.innerHTML = `<table><thead><tr><th>Student</th><th>Code</th><th>Time</th><th>Confidence</th><th>Method</th><th>Status</th></tr></thead>
+    <tbody>${logs.map(l => `<tr>
+      <td>${l.student_name || '—'}</td>
+      <td style="font-family:var(--mono);color:var(--text3)">${l.student_code || '—'}</td>
+      <td style="font-family:var(--mono)">${l.marked_at ? new Date(l.marked_at).toLocaleTimeString() : '—'}</td>
+      <td>${l.confidence != null ? l.confidence + '%' : '—'}</td>
+      <td><span class="pill pill-blue">${l.method || '—'}</span></td>
+      <td><span class="pill pill-green">${l.status || 'present'}</span></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function renderTrendChart(rows) {
+  // Build daily buckets from report rows
+  const buckets = {};
+  rows.forEach(r => {
+    const d = r.last_seen ? r.last_seen.split('T')[0] : null;
+    if (d) buckets[d] = (buckets[d] || 0) + 1;
+  });
+  const labels = [], vals = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 864e5).toISOString().split('T')[0];
+    labels.push(new Date(d).toLocaleDateString('en-US', { weekday: 'short' }));
+    vals.push(buckets[d] || 0);
+  }
+  const ctx = document.getElementById('trend-chart').getContext('2d');
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Present', data: vals, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,.08)', fill: true, tension: .4, pointRadius: 4, pointBackgroundColor: '#3b82f6', pointBorderColor: 'var(--bg2)', pointBorderWidth: 2 }] },
+    options: { ...chartOpts(), plugins: { ...chartOpts().plugins, legend: { display: false } } }
+  });
+}
+
+function renderMethodChart(auto, manual) {
+  const ctx = document.getElementById('method-chart').getContext('2d');
+  if (methodChart) methodChart.destroy();
+  if (auto + manual === 0) { ctx.canvas.parentElement.innerHTML = '<div class="empty"><i class="ti ti-chart-donut"></i>No data yet</div>'; return; }
+  methodChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels: ['Auto (Face)', 'Manual'], datasets: [{ data: [auto, manual], backgroundColor: ['#3b82f6', '#a855f7'], borderWidth: 0, hoverOffset: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '65%',
+      plugins: { legend: { position: 'bottom', labels: { color: '#8a9bb0', font: { size: 11 }, boxWidth: 10, padding: 12 } }, tooltip: tooltipStyle() } }
+  });
+}
+
+function chartOpts() {
+  return { responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#8a9bb0', font: { size: 11 }, boxWidth: 8 } }, tooltip: tooltipStyle() },
+    scales: { x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#8a9bb0', font: { size: 11 } } }, y: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#8a9bb0', font: { size: 11 } } } }
+  };
+}
+function tooltipStyle() {
+  return { backgroundColor: '#111820', titleColor: '#e8edf3', bodyColor: '#8a9bb0', borderColor: 'rgba(255,255,255,.1)', borderWidth: 1 };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CAMERA / WEBSOCKET
+// ═══════════════════════════════════════════════════════════════
+async function startCam() {
+  stopRequested = false; camLogCount = 0; camLogSeen = {};
+  document.getElementById('cam-log-count').textContent = '0 marked';
+  document.getElementById('cam-log-list').innerHTML = '<div class="empty"><i class="ti ti-scan"></i>Starting…</div>';
+  try {
+    videoStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: false });
+    const video = document.getElementById('video');
+    video.srcObject = videoStream;
+    await new Promise((res, rej) => { video.onloadedmetadata = res; video.onerror = rej; });
+    await video.play();
+    video.style.display = 'block';
+    document.getElementById('cam-idle').style.display = 'none';
+    const overlay = document.getElementById('overlay-canvas');
+    overlay.width = video.videoWidth || 640;
+    overlay.height = video.videoHeight || 480;
+    document.getElementById('btn-start-cam').style.display = 'none';
+    document.getElementById('btn-stop-cam').style.display = 'inline-flex';
+    document.getElementById('scan-line').style.display = 'block';
+    document.getElementById('cam-live-badge').style.display = 'flex';
+    setCamStatus('amber', 'Connecting…');
+    reconnectAttempts = 0;
+    connectWS();
+    dbg(`Camera started: ${video.videoWidth}x${video.videoHeight}`);
+  } catch (e) {
+    setCamStatus('red', 'Camera error: ' + e.message);
+    dbg('Camera error: ' + e.message);
+  }
+}
+
+function stopCam() {
+  stopRequested = true;
+  if (captureInterval) { clearInterval(captureInterval); captureInterval = null; }
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+  const video = document.getElementById('video');
+  video.style.display = 'none'; video.srcObject = null;
+  document.getElementById('cam-idle').style.display = 'flex';
+  const oc = document.getElementById('overlay-canvas');
+  oc.getContext('2d').clearRect(0, 0, oc.width, oc.height);
+  document.getElementById('btn-start-cam').style.display = 'inline-flex';
+  document.getElementById('btn-stop-cam').style.display = 'none';
+  document.getElementById('scan-line').style.display = 'none';
+  document.getElementById('cam-live-badge').style.display = 'none';
+  setCamStatus('red', 'Camera off');
+  dbg('Camera stopped');
+}
+
+function connectWS() {
+  if (stopRequested || !videoStream) return;
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const url = `${proto}://${location.host}/api/v1/attendance/ws/${INSTITUTION_ID}`;
+  dbg('WS → ' + url);
+  ws = new WebSocket(url);
+  ws.onopen = () => {
+    reconnectAttempts = 0;
+    setCamStatus('green', 'Live — scanning…');
+    setGlobalDot('green');
+    if (captureInterval) clearInterval(captureInterval);
+    captureInterval = setInterval(captureAndSend, 800);
+    dbg('WS open ✓');
+  };
+  ws.onmessage = (e) => {
+    try { handleRecognition(JSON.parse(e.data)); } catch (err) { dbg('WS parse error: ' + err.message); }
+  };
+  ws.onclose = (ev) => {
+    if (captureInterval) { clearInterval(captureInterval); captureInterval = null; }
+    dbg(`WS closed code:${ev.code}`);
+    if (stopRequested || !videoStream) return;
+    reconnectAttempts++;
+    if (reconnectAttempts > MAX_RECONNECTS) { setCamStatus('red', 'Connection failed. Reload.'); return; }
+    const delay = Math.min(1000 * reconnectAttempts, 8000);
+    setCamStatus('amber', `Reconnecting in ${delay/1000}s…`);
+    setTimeout(() => { if (!stopRequested && videoStream) connectWS(); }, delay);
+  };
+  ws.onerror = () => { setCamStatus('red', 'WS error'); dbg('WS error'); };
+}
+
+function captureAndSend() {
+  if (!ws || ws.readyState !== WebSocket.OPEN) return;
+  const video = document.getElementById('video');
+  if (!video.videoWidth || video.readyState < 2) return;
+  const canvas = document.getElementById('capture-canvas');
+  canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const b64 = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  const classId = document.getElementById('cam-class').value || null;
+  ws.send(JSON.stringify({ frame: b64, class_id: classId }));
+}
+
+function handleRecognition(data) {
+  if (data.error) { dbg('Server: ' + data.error); return; }
+  const overlay = document.getElementById('overlay-canvas');
+  const video = document.getElementById('video');
+  const ctx = overlay.getContext('2d');
+  if (overlay.width !== video.videoWidth && video.videoWidth) {
+    overlay.width = video.videoWidth; overlay.height = video.videoHeight;
+  }
+  ctx.clearRect(0, 0, overlay.width, overlay.height);
+  if (data.bbox) {
+    const [x, y, w, h] = data.bbox;
+    const sx = overlay.width / 640, sy = overlay.height / 480;
+    ctx.strokeStyle = data.recognized ? '#22c55e' : '#ef4444';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x * sx, y * sy, w * sx, h * sy);
+    if (data.recognized) {
+      ctx.fillStyle = 'rgba(34,197,94,.85)';
+      ctx.fillRect(x * sx, (y + h) * sy, w * sx, 22);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px DM Sans,sans-serif';
+      ctx.fillText(`${data.name} (${data.confidence}%)`, (x + 3) * sx, (y + h + 15) * sy);
+    }
+  }
+  if (data.recognized && data.attendance_marked) {
+    setCamStatus('green', `✓ Marked: ${data.name}`);
+    addCamLogEntry(data);
+    toast(`✓ ${data.name} — attendance marked`, 'success');
+  } else if (data.recognized && data.already_marked) {
+    setCamStatus('green', `Already marked: ${data.name}`);
+  }
+}
+
+function addCamLogEntry(data) {
+  if (camLogSeen[data.student_id]) return;
+  camLogSeen[data.student_id] = true;
+  camLogCount++;
+  document.getElementById('cam-log-count').textContent = camLogCount + ' marked';
+  const list = document.getElementById('cam-log-list');
+  if (list.querySelector('.empty')) list.innerHTML = '';
+  const initials = (data.name || '??').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  const div = document.createElement('div');
+  div.className = 'feed-item';
+  div.innerHTML = `
+    <div class="feed-av" style="background:rgba(34,197,94,.15);color:var(--green)">${initials}</div>
+    <div style="flex:1">
+      <div class="feed-name">${data.name}</div>
+      <div class="feed-meta">${new Date().toLocaleTimeString()} · ${data.method || '—'} · ${data.confidence || '?'}%</div>
+    </div>
+    <span class="pill pill-green">Marked</span>`;
+  list.insertBefore(div, list.firstChild);
+}
+
+function setCamStatus(color, text) {
+  document.getElementById('cam-dot').className = 'status-dot dot-' + color;
+  document.getElementById('cam-status-text').textContent = text;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STUDENTS
+// ═══════════════════════════════════════════════════════════════
+async function loadStudents() {
+  const grid = document.getElementById('student-grid');
+  grid.innerHTML = '<div class="loading-row" style="grid-column:1/-1"><span class="spinner"></span>Loading students…</div>';
+  try {
+    const students = await apiReq('/api/v1/students/').then(r => r.json());
+    document.getElementById('student-count').textContent = `${students.length} student${students.length !== 1 ? 's' : ''}`;
+    if (!students.length) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><i class="ti ti-users"></i>No students yet. Add your first one.</div>';
+      return;
+    }
+    const colors = ['#3b82f6','#22c55e','#a855f7','#f59e0b','#06b6d4','#ef4444'];
+    grid.innerHTML = students.map((s, i) => {
+      const color = colors[i % colors.length];
+      const initials = (s.full_name || '??').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+      return `<div class="s-card">
+        <div class="s-card-top">
+          <div class="s-av" style="background:${color}22;color:${color}">${initials}</div>
+          <div style="min-width:0">
+            <div class="s-name">${s.full_name}</div>
+            <div class="s-code">${s.student_code}</div>
+          </div>
+        </div>
+        <div class="s-email">${s.email || '(no email)'}</div>
+        <div class="s-tags">
+          <span class="pill ${s.consent_given ? 'pill-green' : 'pill-amber'}">${s.consent_given ? '✓ Consent' : 'No Consent'}</span>
+          <span class="pill ${s.is_enrolled ? 'pill-green' : 'pill-blue'}">${s.is_enrolled ? 'Enrolled' : 'Not Enrolled'}</span>
+        </div>
+        <div class="s-actions">
+          ${!s.consent_given
+            ? `<button class="btn btn-ghost btn-sm" onclick="giveConsent('${s.id}')"><i class="ti ti-check"></i>Consent</button>`
+            : `<button class="btn btn-primary btn-sm" onclick="openEnroll('${s.id}','${s.full_name}')"><i class="ti ti-camera"></i>Enroll</button>`}
+          <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}','${s.full_name}')"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><i class="ti ti-alert-circle"></i>${e.message}</div>`;
+  }
+}
+
+function openAddModal() {
+  ['add-name','add-code','add-email'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('add-student-err').style.display = 'none';
+  openModal('modal-add-student');
+}
+
+async function submitAddStudent() {
+  const name  = document.getElementById('add-name').value.trim();
+  const code  = document.getElementById('add-code').value.trim();
+  const email = document.getElementById('add-email').value.trim();
+  const errEl = document.getElementById('add-student-err');
+  errEl.style.display = 'none';
+  if (!name || !code) { errEl.textContent = 'Name and code are required'; errEl.style.display = 'block'; return; }
+  const btn = document.getElementById('btn-add-submit');
+  btn.disabled = true;
+  try {
+    const res = await apiReq('/api/v1/students/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name: name, student_code: code, email: email || null })
+    });
+    if (res.ok) { closeModal('modal-add-student'); toast('Student added successfully', 'success'); loadStudents(); }
+    else { const d = await res.json().catch(()=>{}); errEl.textContent = d?.detail || 'Failed to add student'; errEl.style.display = 'block'; }
+  } catch (e) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+  finally { btn.disabled = false; }
+}
+
+async function giveConsent(id) {
+  try {
+    await apiReq('/api/v1/students/consent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_id: id, consent_given: true })
+    });
+    toast('Consent recorded', 'success'); loadStudents();
+  } catch (e) { toast('Failed: ' + e.message, 'error'); }
+}
+
+async function deleteStudent(id, name) {
+  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  try {
+    await apiReq(`/api/v1/students/${id}`, { method: 'DELETE' });
+    toast('Student deleted', 'success'); loadStudents();
+  } catch (e) { toast('Failed: ' + e.message, 'error'); }
+}
+
+// ── ENROLL ──
+function openEnroll(id, name) {
+  enrollStudentId = id; enrollFiles = [];
+  document.getElementById('preview-grid').innerHTML = '';
+  document.getElementById('enroll-err').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  document.getElementById('enroll-title').textContent = `Enroll: ${name}`;
+  openModal('modal-enroll');
+}
+
+function handleFiles(files) {
+  for (const f of files) { if (enrollFiles.length >= 10) break; enrollFiles.push(f); }
+  renderPreviews();
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+}
+
+function renderPreviews() {
+  document.getElementById('preview-grid').innerHTML = enrollFiles.map(f =>
+    `<div class="prev-img"><img src="${URL.createObjectURL(f)}" /></div>`
+  ).join('');
+}
+
+async function submitEnroll() {
+  const errEl = document.getElementById('enroll-err');
+  errEl.style.display = 'none';
+  if (enrollFiles.length < 3) { errEl.textContent = 'Upload at least 3 photos'; errEl.style.display = 'block'; return; }
+  const btn = document.getElementById('btn-enroll-submit');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Enrolling…';
+  const fd = new FormData();
+  enrollFiles.forEach(f => fd.append('images', f));
+  try {
+    const res = await apiReq(`/api/v1/students/${enrollStudentId}/enroll`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (res.ok) {
+      closeModal('modal-enroll');
+      toast(`✓ Enrolled with ${data.enrolled_count} face(s)`, 'success');
+      loadStudents();
+    } else { errEl.textContent = data.detail || 'Enrollment failed'; errEl.style.display = 'block'; }
+  } catch (e) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="ti ti-camera"></i>Enroll Student'; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TODAY'S LOG
+// ═══════════════════════════════════════════════════════════════
+async function loadToday() {
+  document.getElementById('pg-sub').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  document.getElementById('today-tbl').innerHTML = '<div class="loading-row"><span class="spinner"></span>Loading…</div>';
+  try {
+    const logs = await apiReq('/api/v1/attendance/today').then(r => r.json());
+    const auto = logs.filter(l => ['hybrid','cnn_only','lbph_only'].includes(l.method)).length;
+    const manual = logs.filter(l => l.method === 'manual').length;
+    document.getElementById('td-present').textContent = logs.length;
+    document.getElementById('td-auto').textContent = auto;
+    document.getElementById('td-manual').textContent = manual;
+    if (!logs.length) {
+      document.getElementById('today-tbl').innerHTML = '<div class="empty"><i class="ti ti-calendar-event"></i>No attendance recorded today</div>';
+      return;
+    }
+    document.getElementById('today-tbl').innerHTML = `<table>
+      <thead><tr><th>Student</th><th>Code</th><th>Time</th><th>Confidence</th><th>Method</th><th>Status</th></tr></thead>
+      <tbody>${logs.map(l => `<tr>
+        <td>${l.student_name || '—'}</td>
+        <td style="font-family:var(--mono);color:var(--text3)">${l.student_code || '—'}</td>
+        <td style="font-family:var(--mono)">${l.marked_at ? new Date(l.marked_at).toLocaleTimeString() : '—'}</td>
+        <td>${l.confidence != null ? l.confidence + '%' : '—'}</td>
+        <td><span class="pill pill-blue">${l.method || '—'}</span></td>
+        <td><span class="pill pill-green">${l.status || 'present'}</span></td>
+      </tr>`).join('')}</tbody></table>`;
+  } catch (e) {
+    document.getElementById('today-tbl').innerHTML = `<div class="empty"><i class="ti ti-alert-circle"></i>${e.message}</div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REPORTS
+// ═══════════════════════════════════════════════════════════════
+let reportData = [];
+
+async function loadReport() {
+  const from = document.getElementById('r-from').value;
+  const to   = document.getElementById('r-to').value;
+  document.getElementById('report-tbl').innerHTML = '<div class="loading-row"><span class="spinner"></span>Generating…</div>';
+  try {
+    const params = new URLSearchParams();
+    if (from) params.set('from_date', from);
+    if (to)   params.set('to_date', to);
+    reportData = await apiReq(`/api/v1/attendance/report?${params}`).then(r => r.json());
+    renderReportTable(reportData);
+    renderReportChart(reportData);
+  } catch (e) {
+    document.getElementById('report-tbl').innerHTML = `<div class="empty"><i class="ti ti-alert-circle"></i>${e.message}</div>`;
+  }
+}
+
+function renderReportTable(rows) {
+  if (!rows.length) { document.getElementById('report-tbl').innerHTML = '<div class="empty"><i class="ti ti-chart-bar"></i>No records in this date range</div>'; return; }
+  document.getElementById('report-tbl').innerHTML = `<table>
+    <thead><tr><th>Student</th><th>Code</th><th>Days Present</th><th>First Seen</th><th>Last Seen</th></tr></thead>
+    <tbody>${rows.map(r => `<tr>
+      <td>${r.student_name}</td>
+      <td style="font-family:var(--mono);color:var(--text3)">${r.student_code}</td>
+      <td><strong>${r.days_present}</strong></td>
+      <td style="font-family:var(--mono);color:var(--text3)">${r.first_seen ? new Date(r.first_seen).toLocaleDateString() : '—'}</td>
+      <td style="font-family:var(--mono);color:var(--text3)">${r.last_seen ? new Date(r.last_seen).toLocaleDateString() : '—'}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function renderReportChart(rows) {
+  const ctx = document.getElementById('report-chart').getContext('2d');
+  if (reportChartInst) reportChartInst.destroy();
+  if (!rows.length) return;
+  const sorted = [...rows].sort((a, b) => b.days_present - a.days_present).slice(0, 15);
+  reportChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(r => r.student_name.split(' ')[0]),
+      datasets: [{ label: 'Days Present', data: sorted.map(r => r.days_present), backgroundColor: '#3b82f688', borderColor: '#3b82f6', borderWidth: 1, borderRadius: 4 }]
+    },
+    options: { ...chartOpts(), plugins: { ...chartOpts().plugins, legend: { display: false } } }
+  });
+}
+
+function downloadCSV() {
+  if (!reportData.length) { toast('Generate a report first', 'error'); return; }
+  const from = document.getElementById('r-from').value;
+  const to   = document.getElementById('r-to').value;
+  const params = new URLSearchParams();
+  if (from) params.set('from_date', from);
+  if (to)   params.set('to_date', to);
+  params.set('format', 'csv');
+  // Try server CSV first; fallback to client-side
+  apiReq(`/api/v1/attendance/report?${params}`).then(res => {
+    if (res.headers.get('content-type')?.includes('text/csv') || res.headers.get('content-type')?.includes('octet')) {
+      return res.blob().then(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'attendance.csv'; a.click();
+      });
+    }
+    // Fallback: build CSV from current data
+    clientCSV();
+  }).catch(() => clientCSV());
+}
+
+function clientCSV() {
+  const header = 'Student,Code,Days Present,First Seen,Last Seen\n';
+  const body = reportData.map(r => `"${r.student_name}","${r.student_code}",${r.days_present},"${r.first_seen||''}","${r.last_seen||''}"`).join('\n');
+  const blob = new Blob([header + body], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'attendance_report.csv'; a.click();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DEFAULTERS
+// ═══════════════════════════════════════════════════════════════
+async function loadDefaulters() {
+  const thresh = document.getElementById('def-thresh').value || 75;
+  document.getElementById('def-tbl').innerHTML = '<div class="loading-row"><span class="spinner"></span>Loading…</div>';
+  try {
+    const res = await apiReq(`/api/v1/attendance/defaulters?threshold=${thresh}`);
+    if (res.ok) {
+      const data = await res.json();
+      document.getElementById('def-count').textContent = data.length + ' student(s)';
+      if (!data.length) { document.getElementById('def-tbl').innerHTML = '<div class="empty"><i class="ti ti-circle-check"></i>No defaulters! All above threshold.</div>'; return; }
+      document.getElementById('def-tbl').innerHTML = `<table>
+        <thead><tr><th>Student</th><th>Code</th><th>Attendance %</th><th>Days Absent</th><th>Status</th></tr></thead>
+        <tbody>${data.map(d => `<tr>
+          <td>${d.student_name}</td>
+          <td style="font-family:var(--mono);color:var(--text3)">${d.student_code}</td>
+          <td><div style="display:flex;align-items:center;gap:8px">
+            <div class="pbar" style="width:80px"><div class="pbar-fill" style="width:${d.attendance_percent}%;background:${d.attendance_percent<60?'var(--red)':d.attendance_percent<75?'var(--amber)':'var(--green)'}"></div></div>
+            <span style="font-family:var(--mono);font-size:12px;color:${d.attendance_percent<60?'var(--red)':'var(--amber)'}">${d.attendance_percent}%</span>
+          </div></td>
+          <td>${d.days_absent ?? '—'}</td>
+          <td><span class="pill ${d.attendance_percent < 60 ? 'pill-red' : 'pill-amber'}">${d.attendance_percent < 60 ? 'Critical' : 'Warning'}</span></td>
+        </tr>`).join('')}</tbody></table>`;
+    } else {
+      // Endpoint may not exist — compute from report
+      computeDefaultersFromReport(thresh);
+    }
+  } catch (e) {
+    computeDefaultersFromReport(thresh);
+  }
+}
+
+async function computeDefaultersFromReport(thresh) {
+  try {
+    const to = new Date().toISOString().split('T')[0];
+    const from = new Date(Date.now() - 90*864e5).toISOString().split('T')[0];
+    const rows = await apiReq(`/api/v1/attendance/report?from_date=${from}&to_date=${to}`).then(r => r.json());
+    const totalDays = Math.round((new Date(to) - new Date(from)) / 864e5) + 1;
+    const defaulters = rows.filter(r => {
+      const pct = Math.round((r.days_present / totalDays) * 100);
+      return pct < thresh;
+    }).map(r => ({
+      student_name: r.student_name, student_code: r.student_code,
+      attendance_percent: Math.round((r.days_present / totalDays) * 100),
+      days_absent: totalDays - r.days_present
+    }));
+    document.getElementById('def-count').textContent = defaulters.length + ' student(s)';
+    if (!defaulters.length) { document.getElementById('def-tbl').innerHTML = '<div class="empty"><i class="ti ti-circle-check"></i>No defaulters found.</div>'; return; }
+    document.getElementById('def-tbl').innerHTML = `<table>
+      <thead><tr><th>Student</th><th>Code</th><th>Attendance %</th><th>Days Absent</th><th>Status</th></tr></thead>
+      <tbody>${defaulters.map(d => `<tr>
+        <td>${d.student_name}</td>
+        <td style="font-family:var(--mono);color:var(--text3)">${d.student_code}</td>
+        <td><div style="display:flex;align-items:center;gap:8px">
+          <div class="pbar" style="width:80px"><div class="pbar-fill" style="width:${d.attendance_percent}%;background:${d.attendance_percent<60?'var(--red)':'var(--amber)'}"></div></div>
+          <span style="font-size:12px;font-family:var(--mono);color:${d.attendance_percent<60?'var(--red)':'var(--amber)'}">${d.attendance_percent}%</span>
+        </div></td>
+        <td>${d.days_absent}</td>
+        <td><span class="pill ${d.attendance_percent<60?'pill-red':'pill-amber'}">${d.attendance_percent<60?'Critical':'Warning'}</span></td>
+      </tr>`).join('')}</tbody></table>`;
+  } catch (e) {
+    document.getElementById('def-tbl').innerHTML = `<div class="empty"><i class="ti ti-alert-circle"></i>${e.message}</div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CLASSES
+// ═══════════════════════════════════════════════════════════════
+let classesCache = [];
+
+async function loadClasses() {
+  try {
+    const res = await apiReq('/api/v1/classes/');
+    if (!res.ok) return;
+    classesCache = await res.json();
+    const sel = document.getElementById('cam-class');
+    while (sel.options.length > 1) sel.remove(1);
+    classesCache.forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.id; o.textContent = `${c.name} (${c.code})`;
+      sel.appendChild(o);
+    });
+    renderClassTable(classesCache);
+  } catch (e) { dbg('Classes load failed: ' + e.message); }
+}
+
+function renderClassTable(classes) {
+  const tbl = document.getElementById('admin-classes-tbl');
+  if (!classes.length) { tbl.innerHTML = '<div class="empty"><i class="ti ti-stack-2"></i>No classes yet</div>'; return; }
+  tbl.innerHTML = `<table>
+    <thead><tr><th>Name</th><th>Code</th><th>ID</th></tr></thead>
+    <tbody>${classes.map(c => `<tr>
+      <td>${c.name}</td>
+      <td style="font-family:var(--mono);color:var(--text3)">${c.code}</td>
+      <td style="font-family:var(--mono);color:var(--text3);font-size:11px">${c.id}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function openAddClass() {
+  document.getElementById('cls-name').value = '';
+  document.getElementById('cls-code').value = '';
+  document.getElementById('add-class-err').style.display = 'none';
+  openModal('modal-add-class');
+}
+
+async function submitAddClass() {
+  const name = document.getElementById('cls-name').value.trim();
+  const code = document.getElementById('cls-code').value.trim();
+  const errEl = document.getElementById('add-class-err');
+  errEl.style.display = 'none';
+  if (!name || !code) { errEl.textContent = 'Name and code required'; errEl.style.display = 'block'; return; }
+  try {
+    const res = await apiReq('/api/v1/classes/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, code })
+    });
+    if (res.ok) { closeModal('modal-add-class'); toast('Class added', 'success'); loadClasses(); }
+    else { const d = await res.json().catch(()=>{}); errEl.textContent = d?.detail || 'Failed'; errEl.style.display = 'block'; }
+  } catch (e) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ADMIN — API STATUS CHECK
+// ═══════════════════════════════════════════════════════════════
+async function checkAPIStatus() {
+  const box = document.getElementById('api-status-box');
+  const endpoints = [
+    { label: 'Auth', path: '/api/v1/auth/token', method: 'HEAD' },
+    { label: 'Students', path: '/api/v1/students/' },
+    { label: 'Attendance', path: '/api/v1/attendance/today' },
+    { label: 'Classes', path: '/api/v1/classes/' },
+  ];
+  const rows = await Promise.all(endpoints.map(async ep => {
+    try {
+      const r = await apiReq(ep.path, { method: ep.method || 'GET' });
+      return { label: ep.label, ok: r.ok || r.status === 405, status: r.status };
+    } catch { return { label: ep.label, ok: false, status: 'ERR' }; }
+  }));
+  box.innerHTML = rows.map(r => `
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <span style="color:var(--text3)">${r.label}</span>
+      <span class="pill ${r.ok ? 'pill-green' : 'pill-red'}" style="font-family:var(--mono)">
+        ${r.ok ? '✓ ' + r.status : '✗ ' + r.status}
+      </span>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SEARCH (client-side filter on students page)
+// ═══════════════════════════════════════════════════════════════
+function handleSearch(q) {
+  if (currentPage !== 'students') return;
+  const cards = document.querySelectorAll('.s-card');
+  const lq = q.toLowerCase();
+  cards.forEach(c => {
+    c.style.display = c.textContent.toLowerCase().includes(lq) ? '' : 'none';
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function toast(msg, type = 'success') {
+  const area = document.getElementById('toast-area');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `<i class="ti ti-${type === 'success' ? 'circle-check' : type === 'error' ? 'circle-x' : 'info-circle'}"></i>${msg}`;
+  area.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = '.3s'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+function setGlobalDot(color) {
+  document.getElementById('global-dot').className = 'status-dot dot-' + color;
+}
+
+function dbg(msg) {
+  document.getElementById('debug-bar').textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  console.log('[ATT]', msg);
+}
+
+// Close modals on backdrop click
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+
+// Auto dashboard refresh every 30s when on dashboard
+setInterval(() => { if (currentPage === 'dashboard') loadDashboard(); }, 30000);
+
+function toggleTheme() {
+  const isLight = document.body.classList.toggle('light');
+  document.getElementById('theme-icon').className = isLight ? 'ti ti-moon' : 'ti ti-sun';
+  localStorage.setItem('att_theme', isLight ? 'light' : 'dark');
+}
+
+// Restore saved theme on load
+if (localStorage.getItem('att_theme') === 'light') {
+  document.body.classList.add('light');
+  // icon will be set after DOM is ready
+  document.addEventListener('DOMContentLoaded', () => {
+    const icon = document.getElementById('theme-icon');
+    if (icon) icon.className = 'ti ti-moon';
+  });
+}
+</script>
+</body>
+</html>
