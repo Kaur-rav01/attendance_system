@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # AI Face Attendance System
 
 Real-time attendance marking using face recognition. No raw images stored — only encrypted face vectors.
@@ -93,3 +94,6 @@ Open http://127.0.0.1:8000
 - CNN vectors stored as **pgvector** in Neon
 - All API endpoints require **JWT authentication**
 - Student consent must be recorded before enrollment
+=======
+# attendance_system
+>>>>>>> e23f1fe243603b595ba3e7a3caf9bf6fadb58cbb
